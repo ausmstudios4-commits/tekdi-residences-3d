@@ -13,7 +13,7 @@ const ease = t => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
 // ------------------------------------------------------------------ renderer
 const canvas = $('#gl'), view = $('#view');
 const phone = matchMedia('(max-width:820px)').matches || navigator.maxTouchPoints > 1 && innerWidth < 1100;
-const gl = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+let gl; try { gl = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); } catch (e) { document.querySelector('#loadt').textContent = 'This browser cannot show 3D. Turn on hardware acceleration, or open the link in Chrome.'; throw e; }
 const PR = Math.min(devicePixelRatio, phone ? 1.5 : 1.75);
 gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = .8;
 gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFSoftShadowMap; gl.shadowMap.autoUpdate = false;
