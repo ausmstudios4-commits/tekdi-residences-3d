@@ -99,6 +99,8 @@ button.tag:hover{background:var(--or)}
 .tag.open{border-color:var(--ok)}
 .tag.gone{border-color:#a39a8e;color:var(--mut)}
 .tag.tip{border-color:var(--or);pointer-events:none}
+#side footer a{color:inherit}
+#osm{position:absolute;right:8px;bottom:4px;font-size:11px;color:#fff;text-shadow:0 0 3px #000,0 0 2px #000;text-decoration:none;display:none}
 #hint{position:absolute;left:50%;bottom:76px;transform:translateX(-50%);background:var(--ink);color:var(--bone);padding:8px 14px;font-size:13px;white-space:nowrap;transition:opacity .5s;pointer-events:none}
 #fade{position:absolute;inset:0;background:var(--bone);opacity:0;pointer-events:none;transition:opacity .22s}
 #load{position:absolute;inset:0;background:var(--bone);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:14px;transition:opacity .6s}
@@ -111,14 +113,14 @@ main.wide{grid-template-rows:100% 0}
 .brand{padding:10px 16px}#body{padding:14px 16px 18px}#side footer{display:none}
 h1{font-size:32px}h2{font-size:30px}.lead{margin:6px 0 12px}
 #lift{grid-template-columns:repeat(auto-fill,minmax(136px,1fr))}
-#bar{top:10px;right:10px}#strip{bottom:10px}#hint{bottom:66px;font-size:13px}
+#osm{display:block}#bar{top:10px;right:10px}#strip{bottom:24px}#hint{bottom:80px;font-size:13px}
 }
 </style>
 <main id="app">
 <aside id="side">
 <div class="brand"><b>AUSM STUDIOS</b><span>3D property demo</span></div>
 <div id="body"><h1>Tekdi Residences</h1><p class="lead">14 floors, 56 homes. 2 and 3 BHK. Pick a floor here, or click it on the tower.</p></div>
-<footer>Fictional project. Names, prices and availability are samples.</footer>
+<footer>Fictional project. Names, prices and availability are samples. Surroundings: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors, building heights estimated. <a href="CREDITS.txt" target="_blank">All credits</a></footer>
 </aside>
 <section id="view" aria-label="3D view">
 <canvas id="gl" tabindex="0" aria-label="3D model. Drag to look around."></canvas>
@@ -127,10 +129,11 @@ h1{font-size:32px}h2{font-size:30px}.lead{margin:6px 0 12px}
 <div id="bar"><div class="seg" role="group" aria-label="Lighting"><button id="day" aria-pressed="true">Day</button><button id="night" aria-pressed="false">Evening</button></div><button id="wide" aria-pressed="false">Full view</button></div>
 <div id="strip"></div>
 <div id="hint" hidden></div>
+<a id="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>
 <div id="load"><b id="loadt">Loading the tower</b><div><i id="loadb"></i></div></div>
 </section>
 </main>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
-<script type="module" src="app.js?v=3"></script>
+<script type="module" src="app.js?v=10"></script>
 </body>
 </html>
