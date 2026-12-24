@@ -2,13 +2,17 @@ Tekdi Residences - 3D property demo by AUSM Studios
 The project, its name, prices and availability are fictional.
 
 Made by AUSM Studios for this demo
-  Tower, flats, sofas, beds, kitchens, wardrobes, cloth simulation, facades, marble, tiles, wall art, light baking and the viewer.
+  Tower, flats, sofas, beds, kitchens, wardrobes, cloth simulation, facades, marble, tiles, wall art, garden, pool, lobby, palms, streets, light baking and the viewer.
 
 Furniture, plants, trees, textures and skies
   Poly Haven, https://polyhaven.com - CC0 (public domain)
-  Models: mid_century_lounge_chair, coffee_table_round_01, modern_coffee_table_01, modern_wooden_cabinet, ceiling_fan, side_table_01, ceramic_vase_01-04, brass_vase_01/03, wooden_bowl_01, tea_set_01, pot_enamel_01, wooden_cutting_board, potted_plant_01/02/04, outdoor_table_chair_set_01, desk_lamp_arm_01, food_apple_01, bananas, brass_diya_lantern, jacaranda_tree, island_tree_01/02, tree_small_02
+  Models: mid_century_lounge_chair, coffee_table_round_01, modern_coffee_table_01, modern_wooden_cabinet, ceiling_fan, side_table_01, ceramic_vase_01-04, brass_vase_01/03, wooden_bowl_01, tea_set_01, pot_enamel_01, wooden_cutting_board, potted_plant_01/02/04, outdoor_table_chair_set_01, desk_lamp_arm_01, food_apple_01, bananas, brass_diya_lantern, jacaranda_tree, island_tree_01/02, tree_small_02, periwinkle_plant, flower_gazania, flower_ursinia, flower_empodium, fern_02, anthurium_botany_01, calathea_orbifolia_01, shrub_01, shrub_04, pachira_aquatica_01, rock_moss_set_01, boulder_01, covered_car
   Textures: laminate_floor_03, herringbone_parquet, white_oak_veneer, smoked_walnut_veneer, curly_teddy_natural, terlenka, cotton_jersey, ribbed_corduroy, poly_wool_herringbone, velour_velvet, beige_wall_001, oak_wood_planks, clean_asphalt, grass_ground, large_floor_tiles_02, marble_01 and others
   Skies: kloofendal_48d_partly_cloudy_puresky, qwantani_dusk_2_puresky
+
+People
+  Microsoft Rocketbox avatar library, https://github.com/microsoft/Microsoft-Rocketbox - MIT License, Copyright (c) 2020 Microsoft
+  Male_Adult_08, Female_Adult_05 and their walking, running and standing motions, reduced for the web. License text: LICENSE-Rocketbox.txt
 
 Surroundings (Narhe and Navale Bridge area, Pune)
   Buildings and roads: (c) OpenStreetMap contributors, https://www.openstreetmap.org/copyright - Open Database License (ODbL). Most building heights are estimates.

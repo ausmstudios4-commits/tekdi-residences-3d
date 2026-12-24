@@ -1,0 +1,16 @@
+// Streets on the real lines of the map, street lamps, and the traffic that runs on them.
+import * as THREE from 'three';
+import { U, S, tex, siteMat, siteLamps, roadMat, vergeMat, kerbPaint } from './materials.js?v=13';
+
+export async function buildRoads(C) {
+  const { json, pack, geom, scene, phone } = C, [J, b] = await Promise.all([json('roads.json'), pack('roads', true)]), A = new THREE.Group(); A.name = 'roads';
+  const conc = new THREE.MeshStandardMaterial({ map: tex('conc_d', 1, 3), roughness: .92, color: '#ffffff' }), M = { street: roadMat('street'), highway: roadMat('highway'), highway2: roadMat('highway2'), kerb: kerbPaint(), foot: siteMat('pathst', false, false), kerbst: siteMat('kerbst', false, false), verge: vergeMat(), concrete: conc, concrete2: conc };
+  for (const p of J.parts) { const m = new THREE.Mesh(geom(b, p, true), M[p.m]); m.matrixAutoUpdate = false; m.receiveShadow = /street|foot|kerb|verge/.test(p.m); if (p.m === 'verge') m.renderOrder = -2; m.name = p.m; A.add(m); }
+  // lamps: pole, arm, head and the glowing underside
+  const pole = new THREE.CylinderGeometry(.05, .085, 7.4, 8).translate(0, 3.7, 0), arm = new THREE.CylinderGeometry(.03, .04, 1.9, 6).rotateZ(-Math.PI / 2 + .12).translate(.92, 7.5, 0), head = new THREE.BoxGeometry(.72, .09, .26).translate(1.95, 7.64, 0), bulb = new THREE.PlaneGeometry(.56, .19).rotateX(Math.PI / 2).translate(1.95, 7.59, 0), steel = new THREE.MeshStandardMaterial({ color: '#6b6e70', roughness: .55, metalness: .5 }), glow = siteMat('lamp', false, false), L = J.lamps.filter(l => !phone || l[4] === 0 || Math.hypot(l[0], l[1]) < 700), m4 = new THREE.Matrix4();
+  for (const [g, m] of [[pole, steel], [arm, steel], [head, steel], [bulb, glow]]) { const q = new THREE.InstancedMesh(g, m, L.length); L.forEach(([x, y, z, a, k], i) => q.setMatrixAt(i, m4.makeRotationY(a).scale(new THREE.Vector3().setScalar(k ? 1.35 : 1)).setPosition(x, z, -y))); q.frustumCulled = false; q.castShadow = m === steel; A.add(q); }
+  // soft halo round the lamps, seen from far away in the evening
+  const hg = new THREE.PlaneGeometry(1, 1), at = new Float32Array(L.length * 4); L.forEach(([x, y, z, a, k], i) => { const s = k ? 1.35 : 1; at.set([x + Math.cos(a) * 1.95 * s, z + 7.55 * s, -y - Math.sin(a) * 1.95 * s, k ? 5 : 3.2], i * 4); }); hg.setAttribute('at', new THREE.InstancedBufferAttribute(at, 4));
+  const halo = new THREE.InstancedMesh(hg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { m: U.mix }, vertexShader: 'attribute vec4 at; varying vec2 u; varying float d; void main(){ vec4 e=viewMatrix*vec4(at.xyz,1.); d=-e.z; u=position.xy; e.xy+=position.xy*at.w*(1.+d*.004); e.z+=.4; gl_Position=projectionMatrix*e; }', fragmentShader: 'uniform float m; varying vec2 u; varying float d; void main(){ float r=length(u)*2.; if(r>1.) discard; float a=pow(1.-r,3.)*.55+exp(-r*r*90.)*.9; gl_FragColor=vec4(vec3(1.,.72,.4)*a*m*.8,1.); }' }), L.length); for (let i = 0; i < L.length; i++) halo.setMatrixAt(i, m4.identity()); halo.frustumCulled = false; halo.renderOrder = 6; A.add(halo);
+  scene.add(A); return { J, group: A, halo, update(show) { halo.visible = U.mix.value > .02; } };
+}

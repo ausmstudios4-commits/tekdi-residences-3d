@@ -103,6 +103,32 @@ button.tag:hover{background:var(--or)}
 #osm{position:absolute;right:8px;bottom:4px;font-size:11px;color:#fff;text-shadow:0 0 3px #000,0 0 2px #000;text-decoration:none;display:none}
 #hint{position:absolute;left:50%;bottom:76px;transform:translateX(-50%);background:var(--ink);color:var(--bone);padding:8px 14px;font-size:13px;white-space:nowrap;transition:opacity .5s;pointer-events:none}
 #fade{position:absolute;inset:0;background:var(--bone);opacity:0;pointer-events:none;transition:opacity .22s}
+#strip button.go{background:var(--or)}
+#strip button.go:hover{background:#ff8138}
+.btn.line{background:none;border:1px solid var(--ink);margin-top:8px}
+.btn.line:hover{background:var(--ink);color:var(--bone)}
+h3{font-size:15px;margin:18px 0 8px}
+.spots{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.spots button{min-height:44px;background:#fff;font-weight:600;text-align:left;padding:0 12px}
+.spots button:hover{background:var(--or)}
+#act{position:absolute;left:50%;bottom:124px;transform:translateX(-50%);background:var(--or);color:var(--ink);font-weight:700;min-height:50px;padding:0 20px;white-space:nowrap;display:flex;align-items:center;gap:10px}
+#act kbd{font:700 14px Sora,system-ui,sans-serif;border:2px solid var(--ink);padding:2px 8px}
+#stick{position:absolute;left:18px;bottom:22px;width:116px;height:116px;border-radius:50%;background:rgba(14,12,11,.32);border:2px solid rgba(245,243,239,.75);touch-action:none;display:none}
+@media (pointer:coarse){#view.walk #stick{display:block}}
+#stick i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px;border-radius:50%;background:var(--bone)}
+#liftbox{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(330px,calc(100% - 28px));max-height:calc(100% - 28px);overflow-y:auto;background:var(--bone);border:1px solid var(--ink);padding:16px}
+#liftbox .lh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:12px}
+#liftbox .lh b{font:400 26px/1 Anton,Impact,sans-serif}
+#liftbox .lh span,#liftbox .lh button{font-size:13px;color:var(--mut)}
+#liftbox .lh button{min-height:36px;text-decoration:underline;color:var(--orT);font-weight:600}
+.nums{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}
+.nums button{min-height:46px;background:#fff;font:400 20px Anton,Impact,sans-serif}
+.nums button:hover,.homes button:hover{background:var(--or)}
+.homes{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
+.homes button{background:#fff;padding:12px;text-align:left}
+.homes b{display:block;font:400 22px/1.1 Anton,Impact,sans-serif}
+.homes small{display:block;color:var(--mut);font-size:13px}
+.lx{width:100%;min-height:44px;font-weight:600;border:1px solid var(--ink);margin-top:2px}
 #load{position:absolute;inset:0;background:var(--bone);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:14px;transition:opacity .6s}
 #load div{width:min(260px,60%);height:6px;background:var(--line)}
 #load i{display:block;height:100%;width:0;background:var(--or)}
@@ -113,7 +139,7 @@ main.wide{grid-template-rows:100% 0}
 .brand{padding:10px 16px}#body{padding:14px 16px 18px}#side footer{display:none}
 h1{font-size:32px}h2{font-size:30px}.lead{margin:6px 0 12px}
 #lift{grid-template-columns:repeat(auto-fill,minmax(136px,1fr))}
-#osm{display:block}#bar{top:10px;right:10px}#strip{bottom:24px}#hint{bottom:80px;font-size:13px}
+#osm{display:block}#bar{top:10px;right:10px}#strip{bottom:24px}#hint{bottom:80px;font-size:13px}#view.walk #hint{bottom:auto;top:68px}#act{bottom:150px}
 }
 </style>
 <main id="app">
@@ -129,11 +155,14 @@ h1{font-size:32px}h2{font-size:30px}.lead{margin:6px 0 12px}
 <div id="bar"><div class="seg" role="group" aria-label="Lighting"><button id="day" aria-pressed="true">Day</button><button id="night" aria-pressed="false">Evening</button></div><button id="wide" aria-pressed="false">Full view</button></div>
 <div id="strip"></div>
 <div id="hint" hidden></div>
+<div id="stick" aria-label="Move"><i></i></div>
+<button id="act" hidden></button>
+<div id="liftbox" role="dialog" aria-label="Lift" hidden></div>
 <a id="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>
 <div id="load"><b id="loadt">Loading the tower</b><div><i id="loadb"></i></div></div>
 </section>
 </main>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
-<script type="module" src="app.js?v=12"></script>
+<script type="module" src="app.js?v=13"></script>
 </body>
 </html>
