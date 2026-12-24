@@ -1,0 +1,4 @@
+Tekdi Residences 3D demo, AUSM Studios.
+Building, flats, furniture, light bake and code: made for this demo.
+Sky, surface textures, tree, potted plants, armchair and coffee table: Poly Haven (polyhaven.com), CC0 public domain, resized and simplified.
+three.js r170: MIT licence.
