@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { U, E, init as initMat, tex, exterior, interior, innerGlass, plantMat, propMat } from './materials.js?v=11';
+import { U, E, init as initMat, tex, exterior, interior, innerGlass, plantMat, propMat } from './materials.js?v=12';
 
 const $ = s => document.querySelector(s), A = 'a/';
 const WHATSAPP = '919156362517', ORANGE = '#f26b1f';
@@ -28,7 +28,7 @@ orbit.addEventListener('change', () => redraw());
 const mgr = new THREE.LoadingManager(); initMat(mgr, A, Math.min(phone ? 4 : 12, gl.capabilities.getMaxAnisotropy())); let loaded = false; mgr.onStart = () => loaded = false; mgr.onLoad = () => { loaded = true; let again = false; for (const [k, q] of Object.entries(shots)) if (q.early) { delete shots[k]; again = true; } if (again && st.k) { if (st.mode === 'room') probeEnv(st.k); else setEnv(st.k); } redraw(3); }; mgr.onProgress = () => redraw();
 let got = 0, want = 1; const bar = () => { $('#loadb').style.width = Math.min(100, got / want * 100) + '%'; };
 async function bytes(url, count) {
-  const r = await fetch(A + url + '?v=11'); if (!r.ok) throw new Error(url + ' ' + r.status);
+  const r = await fetch(A + url + '?v=12'); if (!r.ok) throw new Error(url + ' ' + r.status);
   if (!count || !r.body) return r.arrayBuffer();
   const rd = r.body.getReader(), parts = []; let n = 0;
   for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; got += value.length; bar(); }
@@ -37,8 +37,8 @@ async function bytes(url, count) {
 const gltf = new GLTFLoader();
 // models travel as base64 text so that they also load for visitors on a public link
 const glb = async (url, count) => { const t = JSON.parse(new TextDecoder().decode(await bytes(url.replace('.glb', '.model.json'), count))).glb, s = atob(t), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return (await gltf.parseAsync(b.buffer, '')).scene; };
-const json = async url => (await fetch(A + url + '?v=11')).json();
-const image = (url, srgb, flip = false) => new Promise((ok, no) => new THREE.TextureLoader().load(A + url + '?v=11', t => { t.flipY = flip; if (srgb) t.colorSpace = THREE.SRGBColorSpace; ok(t); }, undefined, no));
+const json = async url => (await fetch(A + url + '?v=12')).json();
+const image = (url, srgb, flip = false) => new Promise((ok, no) => new THREE.TextureLoader().load(A + url + '?v=12', t => { t.flipY = flip; if (srgb) t.colorSpace = THREE.SRGBColorSpace; ok(t); }, undefined, no));
 // geometry travels gzipped inside a small JSON file
 async function pack(n, count) {
   const z = JSON.parse(new TextDecoder().decode(await bytes(n + '.pack.json', count))).gz, s = atob(z), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
@@ -379,11 +379,17 @@ const mirror = (() => {
       if (!rt || !mirror.on) { E.mirOn.value = 0; return; } const y = flatRoot.position.y; c.copy(cam); c.position.set(cam.position.x, 2 * y - cam.position.y, cam.position.z); const f = V3(0, 0, -1).applyQuaternion(cam.quaternion).multiply(V3(1, -1, 1)), u = V3(0, 1, 0).applyQuaternion(cam.quaternion).multiply(V3(1, -1, 1)).negate(); c.up.copy(u); c.lookAt(c.position.clone().add(f)); c.updateMatrixWorld(); c.projectionMatrix.copy(cam.projectionMatrix);
       E.mirM.value.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse);
       pl.setFromNormalAndCoplanarPoint(n, V3(0, y + .004, 0)).applyMatrix4(c.matrixWorldInverse); cp.set(pl.normal.x, pl.normal.y, pl.normal.z, pl.constant); const p = c.projectionMatrix; q.x = (Math.sign(cp.x) + p.elements[8]) / p.elements[0]; q.y = (Math.sign(cp.y) + p.elements[9]) / p.elements[5]; q.z = -1; q.w = (1 + p.elements[10]) / p.elements[14]; cp.multiplyScalar(2 / cp.dot(q)); p.elements[2] = cp.x; p.elements[6] = cp.y; p.elements[10] = cp.z + 1; p.elements[14] = cp.w; c.projectionMatrixInverse.copy(p).invert();
-      const tm = gl.toneMapping; gl.toneMapping = THREE.NoToneMapping; E.mirOn.value = 0; const keep = E.mir.value; E.mir.value = null; gl.setRenderTarget(rt); gl.clear(); gl.render(scene, c); gl.setRenderTarget(null); E.mir.value = keep; gl.toneMapping = tm; E.mirOn.value = 1;
+      const tm = gl.toneMapping; gl.toneMapping = THREE.NoToneMapping; E.mirOn.value = 0; const keep = E.mir.value; E.mir.value = null; const near = flats[st.k], hid = [outside, crown, coreG, ...Object.values(flats).filter(q => q !== near)].filter(q => q.visible); for (const q of hid) q.visible = false; gl.setRenderTarget(rt); gl.clear(); gl.render(scene, c); gl.setRenderTarget(null); for (const q of hid) q.visible = true; E.mir.value = keep; gl.toneMapping = tm; E.mirOn.value = 1;
     }, on: !phone };
 })();
 const perf = { r: 0, max: 0, slow: 0, fast: 0 };
-function adapt(dt) {   // keep it fluid: lower the resolution a little if frames take too long, raise it again when they do not
+// time the graphics card really spends on a picture, where the browser can tell; otherwise judge by the time between pictures
+const timer = (() => {
+  const g = gl.getContext(), x = g.getExtension('EXT_disjoint_timer_query_webgl2'); if (!x) return null; let q = null, busy = false; const T = { ms: 0, n: 0, begin() { if (busy) return; q = g.createQuery(); g.beginQuery(x.TIME_ELAPSED_EXT, q); T.open = true; }, end() { if (T.open) { g.endQuery(x.TIME_ELAPSED_EXT); T.open = false; busy = true; } },
+    read() { if (!busy || !g.getQueryParameter(q, g.QUERY_RESULT_AVAILABLE)) return; if (!g.getParameter(x.GPU_DISJOINT_EXT)) { T.ms = g.getQueryParameter(q, g.QUERY_RESULT) / 1e6; T.n++; } g.deleteQuery(q); busy = false; } }; return T;
+})();
+function adapt(dt) {   // keep it fluid: lower the resolution a little if pictures take too long, raise it again when they do not
+  if (timer) { const n = timer.n; timer.read(); if (n === timer.n) return; dt = timer.ms > 13 ? .03 : timer.ms < 8 ? .01 : .02; }
   if (dt > .2) return; perf.slow = dt > .022 ? perf.slow + 1 : Math.max(0, perf.slow - 1); perf.fast = dt < .0175 ? perf.fast + 1 : 0;
   if (perf.slow > 14 && perf.r > .7) { if (perf.r < .85 && mirror.on && !anim) mirror.on = false; else perf.r = Math.max(.7, perf.r - .14); perf.slow = perf.fast = 0; size(); } else if (perf.fast > 110 && perf.r < perf.max) { perf.r = Math.min(perf.max, perf.r + .14); perf.fast = 0; size(); }
 }
@@ -502,7 +508,7 @@ function stepWalk(dt) {
 function size() { const w = view.clientWidth, h = view.clientHeight; if (!w || !h) return; gl.setPixelRatio(perf.r || (perf.r = perf.max = PR)); gl.setSize(w, h, false); mirror.size(w * perf.r, h * perf.r); cam.aspect = w / h; if (st.mode === 'room') cam.fov = inFov(); cam.updateProjectionMatrix(); redraw(3); }
 const ro = new ResizeObserver(size); ro.observe(view);
 let last = performance.now(), sharp = false, still = 0;   // when nothing moves, one picture is drawn at full sharpness
-function draw() { sky.position.copy(cam.position); if (st.mode === 'room' && !anim) mirror.draw(); else E.mirOn.value = 0; gl.render(scene, cam); }
+function draw() { if (timer) timer.begin(); sky.position.copy(cam.position); if (st.mode === 'room' && !anim) mirror.draw(); else E.mirOn.value = 0; gl.render(scene, cam); if (timer) timer.end(); }
 function frame(now) {
   const raw = (now - last) / 1000, dt = Math.min(.05, raw); last = now; if (dirty > 0 || anim || walk) adapt(raw); if (anim) anim(now); else if (st.mode !== 'room') orbit.update();
   if (st.mode === 'room') stepWalk(dt); const m = U.mix.value; if (Math.abs(m - mixTo) > .001) { U.mix.value = calm ? mixTo : m + clamp(mixTo - m, -dt * 1.1, dt * 1.1); if (Math.abs(U.mix.value - mixTo) < .002) U.mix.value = mixTo; light(); redraw(); }
