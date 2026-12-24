@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { U, E, S, init as initMat, tex, exterior, interior, innerGlass, propMat, siteMat, siteLamps, lobbyMats, waterMats, grassMat } from './materials.js?v=15';
-import { buildSite } from './site.js?v=15';
-import { buildWalk } from './walk.js?v=15';
-import { buildRoads } from './traffic.js?v=15';
+import { U, E, S, init as initMat, tex, exterior, interior, innerGlass, propMat, siteMat, siteLamps, lobbyMats, waterMats, grassMat } from './materials.js?v=16';
+import { buildSite } from './site.js?v=16';
+import { buildWalk } from './walk.js?v=16';
+import { buildRoads } from './traffic.js?v=16';
 
 const $ = s => document.querySelector(s), A = 'a/';
 const WHATSAPP = '919156362517', ORANGE = '#f26b1f';
@@ -32,7 +32,7 @@ orbit.addEventListener('change', () => redraw());
 const mgr = new THREE.LoadingManager(); initMat(mgr, A, Math.min(phone ? 4 : 12, gl.capabilities.getMaxAnisotropy())); let loaded = false; mgr.onStart = () => loaded = false; mgr.onLoad = () => { loaded = true; let again = false; for (const [k, q] of Object.entries(shots)) if (q.early) { delete shots[k]; again = true; } if (again && st.k) { if (inside()) probeEnv(st.k); else setEnv(st.k); } envShots.day = envShots.night = null; if (grounds && st.mode !== 'load') setTimeout(groundsEnv, 60); redraw(3); }; mgr.onProgress = () => redraw();
 let got = 0, want = 1; const bar = () => { $('#loadb').style.width = Math.min(100, got / want * 100) + '%'; };
 async function bytes(url, count) {
-  const r = await fetch(A + url + '?v=15'); if (!r.ok) throw new Error(url + ' ' + r.status);
+  const r = await fetch(A + url + '?v=16'); if (!r.ok) throw new Error(url + ' ' + r.status);
   if (!count || !r.body) return r.arrayBuffer();
   const rd = r.body.getReader(), parts = []; let n = 0;
   for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; got += value.length; bar(); }
@@ -41,8 +41,8 @@ async function bytes(url, count) {
 const gltf = new GLTFLoader();
 // models travel as base64 text so that they also load for visitors on a public link
 const glb = async (url, count) => { const t = JSON.parse(new TextDecoder().decode(await bytes(url.replace('.glb', '.model.json'), count))).glb, s = atob(t), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return (await gltf.parseAsync(b.buffer, '')).scene; };
-const json = async url => (await fetch(A + url + '?v=15')).json();
-const image = (url, srgb, flip = false) => new Promise((ok, no) => new THREE.TextureLoader().load(A + url + '?v=15', t => { t.flipY = flip; if (srgb) t.colorSpace = THREE.SRGBColorSpace; ok(t); }, undefined, no));
+const json = async url => (await fetch(A + url + '?v=16')).json();
+const image = (url, srgb, flip = false) => new Promise((ok, no) => new THREE.TextureLoader().load(A + url + '?v=16', t => { t.flipY = flip; if (srgb) t.colorSpace = THREE.SRGBColorSpace; ok(t); }, undefined, no));
 // geometry travels gzipped inside a small JSON file
 async function pack(n, count) {
   const z = JSON.parse(new TextDecoder().decode(await bytes(n + '.pack.json', count))).gz, s = atob(z), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
@@ -333,7 +333,7 @@ function setNightEnv() { sunUpdate(); probeEnv(st.k); }
 function look() { const g = flats[st.k]; cam.position.copy(toWorld(g, me.u, me.v, 1.55)); cam.rotation.set(me.pitch, me.yaw, 0, 'YXZ'); redraw(); const m = $('#plan .me'); if (m) { m.setAttribute('cx', me.u); m.setAttribute('cy', flats[st.k].userData.info.balcony[2] - me.v); } const P = g.userData.info, i = me.v > P.D ? -1 : P.rooms.findIndex(([, a, b, c, d]) => me.u >= a && me.u <= c && me.v >= b && me.v <= d); if (i !== st.room && st.mode === 'room' && (i >= 0 || i === -1)) { st.room = i; mark(); if (!walk || walk.turn) roomEnv(st.k, Math.max(0, i), false); } }
 
 // ------------------------------------------------------------------ walking with a person
-let walkReady; const needWalk = () => walkReady ||= buildWalk({ scene, cam, canvas, view, phone, sun, sunDir: SUN, flats, st, J, fy, json, pack: n => pack(n), inside, redraw, flatY: () => flatRoot.position.y, roomEnvMap: () => E.k.value > .5 ? E.b.value : E.a.value, onFlatMove, openLift: f => liftBox(true, f ? st.floor : 0, true), hideHint: () => { hint.style.opacity = 0; }, onView: v => document.querySelectorAll('[data-eye]').forEach(q => q.setAttribute('aria-pressed', (q.dataset.eye === '1') === v)) }, grounds).then(w => walkM = w);
+let walkReady; const needWalk = () => walkReady ||= buildWalk({ scene, cam, canvas, view, phone, sun, sunDir: SUN, flats, st, J, fy, json, pack: n => pack(n), inside, redraw, flatY: () => flatRoot.position.y, hit: (x, z) => roads?.traffic.hit(x, z), roomEnvMap: () => E.k.value > .5 ? E.b.value : E.a.value, onFlatMove, openLift: f => liftBox(true, f ? st.floor : 0, true), hideHint: () => { hint.style.opacity = 0; }, onView: v => document.querySelectorAll('[data-eye]').forEach(q => q.setAttribute('aria-pressed', (q.dataset.eye === '1') === v)) }, grounds).then(w => walkM = w);
 function outsideSetup() { flatRoot.visible = coreG.visible = false; placeTower(0); U.capOn.value = 0; U.clip.value = 1e4; U.spec.value = 1; E.on.value = 0; band.visible = false; hov = 0; cam.near = .12; cam.updateProjectionMatrix(); orbit.enabled = orbit.autoRotate = false; walk = null; gl.shadowMap.needsUpdate = true; }
 const walkHint = () => say(phone ? 'Move with the round pad. Drag to look around.' : 'W A S D to walk, Shift to run, drag to look around.', 7000);
 async function showWalk(spot = 'gate') {

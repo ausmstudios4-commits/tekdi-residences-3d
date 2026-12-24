@@ -1,6 +1,6 @@
 // Walking through the project with a person: W A S D, run, look around, lift, pool. Also a few residents on their evening round.
 import * as THREE from 'three';
-import { U, S, tex } from './materials.js?v=15';
+import { U, S, tex } from './materials.js?v=16';
 
 const TAU = Math.PI * 2, clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp, turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a)), V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const PLAN = `uniform sampler2D uPd,uPn; vec3 dc(vec3 t){return t*t*t*6.;}
@@ -66,7 +66,7 @@ export async function buildWalk(C, site) {
     if (y > 2.75 && !(Math.abs(x) < 15.2 && z > -9.3 && z < 15.4)) return false; return site.tall(x, z);
   }
   const canStand = (x, z, y) => { if (inFlat()) { const N = G().userData.info.grid, [u, v] = uv(x, z), i = Math.floor(u / N.S), j = Math.floor(v / N.S); return i >= 0 && j >= 0 && i < N.w && j < N.h && N.ok[j * N.w + i] ? y : null; } if (!site.map.free(x, z)) return null; const h = site.map.height(x, z); return h < -3 ? null : h; };
-  const step = (x, z) => { const h = canStand(x, z, W.pos.y); return h !== null && h - W.pos.y < .37 && h - W.pos.y > -1.6 ? h : null; };
+  const step = (x, z) => { if (!inFlat() && C.hit?.(x, z) && !C.hit(W.pos.x, W.pos.z)) return null; const h = canStand(x, z, W.pos.y); return h !== null && h - W.pos.y < .37 && h - W.pos.y > -1.6 ? h : null; };
   // ---- controls
   const KEY = { KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r', ShiftLeft: 'run', ShiftRight: 'run', KeyQ: 'tl', KeyE: 'act', Enter: 'act', Space: 'act' };
   addEventListener('keydown', e => { if (!W.on || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || e.ctrlKey || e.metaKey) return; const k = KEY[e.code]; if (k === 'act') { if (W.prompt && !e.repeat) { e.preventDefault(); W.prompt.go(); } return; } if (e.code === 'KeyV' && !e.repeat) { setFirst(!W.first); return; } if (k) { W.keys.add(k); e.preventDefault(); C.hideHint(); } });

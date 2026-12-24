@@ -1,6 +1,6 @@
 // The grounds: baked soft light on every surface, scanned plants near the visitor, pictures of them far away, grass, water.
 import * as THREE from 'three';
-import { U, S, tex, siteMat, leafMat, waterMat, solidMat } from './materials.js?v=15';
+import { U, S, tex, siteMat, leafMat, waterMat, solidMat } from './materials.js?v=16';
 
 const HIDE = new THREE.Matrix4().makeScale(0, 0, 0), UP = new THREE.Vector3(0, 1, 0);
 export async function buildSite(C) {   // C: helpers of the viewer

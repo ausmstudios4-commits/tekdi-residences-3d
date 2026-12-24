@@ -33,7 +33,7 @@ let loader, base, aniso = 8; const cache = {};
 export function init(manager, path, an) { loader = new THREE.TextureLoader(manager); base = path; aniso = an || 8; }
 export function tex(name, srgb, rep = 1) {
   const k = name + rep; if (cache[k]) return cache[k];
-  const t = loader.load(base + name + '.webp?v=15'); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.repeat.set(1 / rep, 1 / rep); return cache[k] = t;
+  const t = loader.load(base + name + '.webp?v=16'); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.repeat.set(1 / rep, 1 / rep); return cache[k] = t;
 }
 function make(name) {
   const [c, d, s = 1, r = .8, m = 0, n, ns = 1, x = {}] = D[name] || ['#d8d2c8'];

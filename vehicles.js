@@ -1,6 +1,6 @@
 // Vehicles without any brand, modelled for this project. One mesh per kind and level of detail, drawn many times.
 import * as THREE from 'three';
-import { U, S, PLAN, SOFT, base0 } from './materials.js?v=15';
+import { U, S, PLAN, SOFT, base0 } from './materials.js?v=16';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z), lin = c => Math.pow(c / 255, 2.2);
 function vehMat(J) {
