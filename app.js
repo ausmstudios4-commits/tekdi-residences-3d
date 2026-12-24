@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { U, E, S, init as initMat, tex, exterior, interior, innerGlass, propMat, siteMat, siteLamps, lobbyMats, waterMats, grassMat } from './materials.js?v=13';
-import { buildSite } from './site.js?v=13';
-import { buildWalk } from './walk.js?v=13';
-import { buildRoads } from './traffic.js?v=13';
+import { U, E, S, init as initMat, tex, exterior, interior, innerGlass, propMat, siteMat, siteLamps, lobbyMats, waterMats, grassMat } from './materials.js?v=14';
+import { buildSite } from './site.js?v=14';
+import { buildWalk } from './walk.js?v=14';
+import { buildRoads } from './traffic.js?v=14';
 
 const $ = s => document.querySelector(s), A = 'a/';
 const WHATSAPP = '919156362517', ORANGE = '#f26b1f';
@@ -32,7 +32,7 @@ orbit.addEventListener('change', () => redraw());
 const mgr = new THREE.LoadingManager(); initMat(mgr, A, Math.min(phone ? 4 : 12, gl.capabilities.getMaxAnisotropy())); let loaded = false; mgr.onStart = () => loaded = false; mgr.onLoad = () => { loaded = true; let again = false; for (const [k, q] of Object.entries(shots)) if (q.early) { delete shots[k]; again = true; } if (again && st.k) { if (inside()) probeEnv(st.k); else setEnv(st.k); } envShots.day = envShots.night = null; if (grounds && st.mode !== 'load') setTimeout(groundsEnv, 60); redraw(3); }; mgr.onProgress = () => redraw();
 let got = 0, want = 1; const bar = () => { $('#loadb').style.width = Math.min(100, got / want * 100) + '%'; };
 async function bytes(url, count) {
-  const r = await fetch(A + url + '?v=13'); if (!r.ok) throw new Error(url + ' ' + r.status);
+  const r = await fetch(A + url + '?v=14'); if (!r.ok) throw new Error(url + ' ' + r.status);
   if (!count || !r.body) return r.arrayBuffer();
   const rd = r.body.getReader(), parts = []; let n = 0;
   for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; got += value.length; bar(); }
@@ -41,8 +41,8 @@ async function bytes(url, count) {
 const gltf = new GLTFLoader();
 // models travel as base64 text so that they also load for visitors on a public link
 const glb = async (url, count) => { const t = JSON.parse(new TextDecoder().decode(await bytes(url.replace('.glb', '.model.json'), count))).glb, s = atob(t), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return (await gltf.parseAsync(b.buffer, '')).scene; };
-const json = async url => (await fetch(A + url + '?v=13')).json();
-const image = (url, srgb, flip = false) => new Promise((ok, no) => new THREE.TextureLoader().load(A + url + '?v=13', t => { t.flipY = flip; if (srgb) t.colorSpace = THREE.SRGBColorSpace; ok(t); }, undefined, no));
+const json = async url => (await fetch(A + url + '?v=14')).json();
+const image = (url, srgb, flip = false) => new Promise((ok, no) => new THREE.TextureLoader().load(A + url + '?v=14', t => { t.flipY = flip; if (srgb) t.colorSpace = THREE.SRGBColorSpace; ok(t); }, undefined, no));
 // geometry travels gzipped inside a small JSON file
 async function pack(n, count) {
   const z = JSON.parse(new TextDecoder().decode(await bytes(n + '.pack.json', count))).gz, s = atob(z), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);

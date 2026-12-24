@@ -1,6 +1,6 @@
 // Walking through the project with a person: W A S D, run, look around, lift, pool. Also a few residents on their evening round.
 import * as THREE from 'three';
-import { U, S, tex } from './materials.js?v=13';
+import { U, S, tex } from './materials.js?v=14';
 
 const TAU = Math.PI * 2, clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp, turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a)), V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const PLAN = `uniform sampler2D uPd,uPn; vec3 dc(vec3 t){return t*t*t*6.;}

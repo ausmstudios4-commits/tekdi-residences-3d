@@ -1,6 +1,6 @@
 // Streets on the real lines of the map, street lamps, and the traffic that runs on them.
 import * as THREE from 'three';
-import { U, S, tex, siteMat, siteLamps, roadMat, vergeMat, kerbPaint } from './materials.js?v=13';
+import { U, S, tex, siteMat, siteLamps, roadMat, vergeMat, kerbPaint } from './materials.js?v=14';
 
 export async function buildRoads(C) {
   const { json, pack, geom, scene, phone } = C, [J, b] = await Promise.all([json('roads.json'), pack('roads', true)]), A = new THREE.Group(); A.name = 'roads';
