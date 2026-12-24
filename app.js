@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { U, E, init as initMat, tex, exterior, interior, innerGlass, plantMat, propMat } from './materials.js?v=10';
+import { U, E, init as initMat, tex, exterior, interior, innerGlass, plantMat, propMat } from './materials.js?v=11';
 
 const $ = s => document.querySelector(s), A = 'a/';
 const WHATSAPP = '919156362517', ORANGE = '#f26b1f';
@@ -28,7 +28,7 @@ orbit.addEventListener('change', () => redraw());
 const mgr = new THREE.LoadingManager(); initMat(mgr, A, Math.min(phone ? 4 : 12, gl.capabilities.getMaxAnisotropy())); let loaded = false; mgr.onStart = () => loaded = false; mgr.onLoad = () => { loaded = true; let again = false; for (const [k, q] of Object.entries(shots)) if (q.early) { delete shots[k]; again = true; } if (again && st.k) { if (st.mode === 'room') probeEnv(st.k); else setEnv(st.k); } redraw(3); }; mgr.onProgress = () => redraw();
 let got = 0, want = 1; const bar = () => { $('#loadb').style.width = Math.min(100, got / want * 100) + '%'; };
 async function bytes(url, count) {
-  const r = await fetch(A + url + '?v=10'); if (!r.ok) throw new Error(url + ' ' + r.status);
+  const r = await fetch(A + url + '?v=11'); if (!r.ok) throw new Error(url + ' ' + r.status);
   if (!count || !r.body) return r.arrayBuffer();
   const rd = r.body.getReader(), parts = []; let n = 0;
   for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; got += value.length; bar(); }
@@ -37,8 +37,8 @@ async function bytes(url, count) {
 const gltf = new GLTFLoader();
 // models travel as base64 text so that they also load for visitors on a public link
 const glb = async (url, count) => { const t = JSON.parse(new TextDecoder().decode(await bytes(url.replace('.glb', '.model.json'), count))).glb, s = atob(t), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return (await gltf.parseAsync(b.buffer, '')).scene; };
-const json = async url => (await fetch(A + url + '?v=10')).json();
-const image = (url, srgb, flip = false) => new Promise((ok, no) => new THREE.TextureLoader().load(A + url + '?v=10', t => { t.flipY = flip; if (srgb) t.colorSpace = THREE.SRGBColorSpace; ok(t); }, undefined, no));
+const json = async url => (await fetch(A + url + '?v=11')).json();
+const image = (url, srgb, flip = false) => new Promise((ok, no) => new THREE.TextureLoader().load(A + url + '?v=11', t => { t.flipY = flip; if (srgb) t.colorSpace = THREE.SRGBColorSpace; ok(t); }, undefined, no));
 // geometry travels gzipped inside a small JSON file
 async function pack(n, count) {
   const z = JSON.parse(new TextDecoder().decode(await bytes(n + '.pack.json', count))).gz, s = atob(z), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
@@ -385,7 +385,7 @@ const mirror = (() => {
 const perf = { r: 0, max: 0, slow: 0, fast: 0 };
 function adapt(dt) {   // keep it fluid: lower the resolution a little if frames take too long, raise it again when they do not
   if (dt > .2) return; perf.slow = dt > .022 ? perf.slow + 1 : Math.max(0, perf.slow - 1); perf.fast = dt < .0175 ? perf.fast + 1 : 0;
-  if (perf.slow > 14 && perf.r > .62) { if (perf.r < .85 && mirror.on && !anim) mirror.on = false; else perf.r = Math.max(.62, perf.r - .14); perf.slow = perf.fast = 0; size(); } else if (perf.fast > 260 && perf.r < perf.max) { perf.r = Math.min(perf.max, perf.r + .14); perf.fast = 0; size(); }
+  if (perf.slow > 14 && perf.r > .7) { if (perf.r < .85 && mirror.on && !anim) mirror.on = false; else perf.r = Math.max(.7, perf.r - .14); perf.slow = perf.fast = 0; size(); } else if (perf.fast > 110 && perf.r < perf.max) { perf.r = Math.min(perf.max, perf.r + .14); perf.fast = 0; size(); }
 }
 
 // ------------------------------------------------------------------ side panel
@@ -501,14 +501,14 @@ function stepWalk(dt) {
 // ------------------------------------------------------------------ loop
 function size() { const w = view.clientWidth, h = view.clientHeight; if (!w || !h) return; gl.setPixelRatio(perf.r || (perf.r = perf.max = PR)); gl.setSize(w, h, false); mirror.size(w * perf.r, h * perf.r); cam.aspect = w / h; if (st.mode === 'room') cam.fov = inFov(); cam.updateProjectionMatrix(); redraw(3); }
 const ro = new ResizeObserver(size); ro.observe(view);
-let last = performance.now();
+let last = performance.now(), sharp = false, still = 0;   // when nothing moves, one picture is drawn at full sharpness
 function draw() { sky.position.copy(cam.position); if (st.mode === 'room' && !anim) mirror.draw(); else E.mirOn.value = 0; gl.render(scene, cam); }
 function frame(now) {
   const raw = (now - last) / 1000, dt = Math.min(.05, raw); last = now; if (dirty > 0 || anim || walk) adapt(raw); if (anim) anim(now); else if (st.mode !== 'room') orbit.update();
   if (st.mode === 'room') stepWalk(dt); const m = U.mix.value; if (Math.abs(m - mixTo) > .001) { U.mix.value = calm ? mixTo : m + clamp(mixTo - m, -dt * 1.1, dt * 1.1); if (Math.abs(U.mix.value - mixTo) < .002) U.mix.value = mixTo; light(); redraw(); }
   const e = gl.toneMappingExposure; if (Math.abs(e - exposure.to) > .002) { gl.toneMappingExposure = lerp(e, exposure.to, calm ? 1 : Math.min(1, dt * 5)); redraw(); }
   if (envTo && E.k.value < 1) { E.k.value = Math.min(1, E.k.value + dt * 1.1); redraw(); }
-  if (dirty > 0) { dirty--; draw(); drawTags(); }
+  if (dirty > 0) { if (sharp) { sharp = false; size(); } still = now; dirty--; draw(); drawTags(); } else if (!sharp && now - still > 220 && perf.r < perf.max - .01) { sharp = true; const w = view.clientWidth, h = view.clientHeight; gl.setPixelRatio(perf.max); gl.setSize(w, h, false); mirror.size(w * perf.max, h * perf.max); const on = mirror.on; mirror.on = !phone; draw(); mirror.on = on; }
 }
 
 // ------------------------------------------------------------------ start
