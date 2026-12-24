@@ -74,7 +74,7 @@ vec3 dec(vec3 t){return t*t*t*${RANGE.toFixed(1)};}`)
       .replace('#include <lights_fragment_begin>', `
 vec3 geometryPosition=-vViewPosition; vec3 geometryNormal=normal; vec3 geometryViewDir=normalize(vViewPosition); vec3 geometryClearcoatNormal=vec3(0.);
 vec3 iblIrradiance=vec3(0.); vec3 irradiance=vec3(0.); vec3 radiance=vec3(0.); vec3 clearcoatRadiance=vec3(0.);
-vec3 Lb=mix(dec(texture2D(uDay,vLm).rgb)*vec3(.93,1.,1.1)*uGain,dec(texture2D(uNight,vLm).rgb)*vec3(1.,.98,.98)*(uGain*.6),uMix); irradiance+=Lb*PI;`)
+vec3 Lb=mix(dec(texture2D(uDay,vLm).rgb)*vec3(.93,1.,1.1)*uGain,dec(texture2D(uNight,vLm).rgb)*vec3(1.,.98,.98)*(uGain*.6),uMix); Lb/=1.+max(0.,dot(Lb,vec3(.33))-1.1)*.55; irradiance+=Lb*PI;`)
       .replace('#include <lights_fragment_maps>', `
 #ifdef USE_ENVMAP
 float Lo=dot(Lb,vec3(.33)); radiance+=getIBLRadiance(geometryViewDir,geometryNormal,material.roughness)*uSpec*clamp(.25+Lo*1.1,.0,1.);
