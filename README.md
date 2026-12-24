@@ -7,7 +7,7 @@ Interactive 3D apartment tower demo by [AUSM Studios](https://ausmstudios.in/).
 - Rotate a 14-floor tower and pick any floor
 - Open furnished 2 BHK and 3 BHK homes, with plans and room sizes
 - Step inside and walk through the rooms, by day or evening
-- Walk around as a person: W A S D to walk, Shift to run, drag to look. Garden, pool, play area, lobby, street, and up the lift into any flat
+- Walk around as a person: W A S D to walk, Shift to run, drag to look. Garden, pool, play area, lobby, street with moving traffic, and up the lift into any flat
 - Look out at the real Narhe and Navale Bridge area of Pune, built from OpenStreetMap
 - Send a WhatsApp enquiry with the flat number filled in
 
@@ -27,7 +27,8 @@ Then open http://localhost:8000. It has no build step.
 | `app.js` | Camera, floor picker, walkthrough, enquiry |
 | `site.js` | Garden, plants, grass, pool, lobby |
 | `walk.js` | Person, camera behind the shoulder, residents |
-| `traffic.js` | Streets and street lamps |
+| `traffic.js` | Streets, street lamps, traffic that keeps left and stops for people on the road |
+| `vehicles.js` | Cars, auto-rickshaw, scooters, bus and trucks, drawn many times |
 | `materials.js` | Materials and baked light |
 | `a/` | 3D models, textures and light maps |
 

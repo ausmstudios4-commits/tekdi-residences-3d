@@ -33,7 +33,7 @@ let loader, base, aniso = 8; const cache = {};
 export function init(manager, path, an) { loader = new THREE.TextureLoader(manager); base = path; aniso = an || 8; }
 export function tex(name, srgb, rep = 1) {
   const k = name + rep; if (cache[k]) return cache[k];
-  const t = loader.load(base + name + '.webp?v=14'); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.repeat.set(1 / rep, 1 / rep); return cache[k] = t;
+  const t = loader.load(base + name + '.webp?v=15'); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.repeat.set(1 / rep, 1 / rep); return cache[k] = t;
 }
 function make(name) {
   const [c, d, s = 1, r = .8, m = 0, n, ns = 1, x = {}] = D[name] || ['#d8d2c8'];
@@ -119,7 +119,8 @@ const PLAN = `
 #ifndef PLAN_
 #define PLAN_
 uniform sampler2D uPd,uPn; uniform float uKd,uKn,uT; vec3 dc(vec3 t){return t*t*t*6.;} vec2 planUv(vec3 p){ return vec2(p.x+35.2,-p.z+37.2)/70.4; }
-void planLight(vec3 p,out vec3 a,out vec3 n){ vec2 q=planUv(p),e=step(vec2(.004),q)*step(q,vec2(.996)); float k=e.x*e.y; a=mix(vec3(.8),dc(texture2D(uPd,q).rgb),k); n=dc(texture2D(uPn,q).rgb)*k; }
+float lampS(vec3 p){ float d=mod(p.x,27.)-13.5; return exp(-(d*d/95.+(p.z-45.4)*(p.z-45.4)/58.))*step(abs(p.x),66.); }
+void planLight(vec3 p,out vec3 a,out vec3 n){ vec2 q=planUv(p),e=step(vec2(.004),q)*step(q,vec2(.996)); float k=e.x*e.y; a=mix(vec3(.8),dc(texture2D(uPd,q).rgb),k); n=dc(texture2D(uPn,q).rgb)*k+vec3(1.,.77,.47)*lampS(p)*1.7; }
 #endif`;
 const WATER = `
 uniform sampler2D uWat; uniform vec4 uRip[8];
@@ -208,7 +209,7 @@ export function roadMat(kind) {
       .replace('#include <map_fragment>', `vec2 rp=vMapUv*3.; float la=rp.x,sa=rp.y; vec4 c0=texture2D(map,vMapUv),c1=texture2D(map,vMapUv*.137+.31),c2=texture2D(map,vMapUv.yx*.041+.13); vec3 ac=c0.rgb*mix(.72,1.38,clamp(c1.g/.13*.5,0.,1.))*mix(.8,1.25,clamp(c2.g/.13*.5,0.,1.))*1.15; ac*=1.-.13*${street ? 'exp(-pow(abs(abs(abs(la)-2.2)-.78)/.32,2.))' : 'exp(-pow(abs(abs(mod(la+1.8,3.6)-1.8)-.8)/.36,2.))'}; ac*=1.-.10*exp(-pow((${street ? 'abs(la)-2.2' : 'mod(la+1.8,3.6)-1.8'})/.4,2.));
 float fl=fwidth(la)*.8+1e-4,fs=fwidth(sa)*.8+1e-4; float ln=band(abs(la),${W.toFixed(2)},.055,fl); ${street ? 'ln=max(ln,band(la,0.,.055,fl)*(1.-smoothstep(-fs,fs,abs(mod(sa,6.)-3.)-1.5))); float zs=sa+23.; float zb=(1.-smoothstep(-fs,fs,abs(zs)-1.6))*(1.-smoothstep(-fl,fl,abs(la)-4.0)); ln*=1.-(1.-smoothstep(3.2,3.6,abs(zs))); ln=max(ln,zb*smoothstep(-fl*2.,fl*2.,abs(fract(la/1.05)-.5)*1.05-.26)); ln=max(ln,(1.-smoothstep(-fs,fs,abs(zs-2.9)-.11))*step(la,0.)*step(-4.1,la)); ln=max(ln,(1.-smoothstep(-fs,fs,abs(zs+2.9)-.11))*step(0.,la)*step(la,4.1));' : `ln=max(ln,band(abs(la),${kind === 'highway' ? '1.8' : '0.'},.06,fl)*(1.-smoothstep(-fs,fs,abs(mod(sa,9.)-4.5)-1.5)));`}
 ln*=clamp(.62+(c1.r+c0.r-.22)*2.1,.35,1.); pnt=ln; ac=mix(ac,vec3(.66,.65,.60),ln*.92); diffuseColor.rgb*=ac;`)
-      .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>\nvec3 aD=vec3(.8),aN; float qs=mod(sa+${(gap / 2).toFixed(1)},${gap.toFixed(1)})-${(gap / 2).toFixed(1)}; float pl=exp(-(qs*qs/(2.*${street ? '46.' : '80.'})+pow(la+${street ? '2.4' : '2.'},2.)/(2.*${street ? '22.' : '40.'}))); aN=vec3(1.,.77,.47)*(pl*${street ? '1.15' : '1.3'}+.03); ${SOFT}`); };
+      .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>\nvec3 aD=vec3(.8),aN; float qs=mod(sa+${(gap / 2).toFixed(1)},${gap.toFixed(1)})-${(gap / 2).toFixed(1)}; float pl=exp(-(qs*qs/(2.*${street ? '46.' : '80.'})+pow(la+${street ? '2.4' : '2.'},2.)/(2.*${street ? '22.' : '40.'}))); aN=vec3(1.,.77,.47)*(pl*${street ? '2.3' : '2.1'}+.05); ${SOFT}`); };
   m.customProgramCacheKey = () => 'road' + kind; return rc[kind] = m;
 }
 export function vergeMat() {
@@ -219,3 +220,4 @@ export function kerbPaint() {   // yellow and black, half a metre each
   const m = new THREE.MeshStandardMaterial({ map: tex('plaster_d', 1, 2), roughness: .85 });
   m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\nfloat ks=vMapUv.x*2.; float kf=fwidth(ks); float kk=smoothstep(-kf,kf,abs(fract(ks/1.2)-.5)*1.2-.3); kk=mix(kk,.5,clamp(kf-.4,0.,1.)); diffuseColor.rgb*=mix(vec3(.05,.05,.052),vec3(.86,.56,.07),kk);'); }; m.customProgramCacheKey = () => 'kerbp'; return m;
 }
+export { PLAN, SOFT, base0 };

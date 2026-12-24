@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { U, E, S, init as initMat, tex, exterior, interior, innerGlass, propMat, siteMat, siteLamps, lobbyMats, waterMats, grassMat } from './materials.js?v=14';
-import { buildSite } from './site.js?v=14';
-import { buildWalk } from './walk.js?v=14';
-import { buildRoads } from './traffic.js?v=14';
+import { U, E, S, init as initMat, tex, exterior, interior, innerGlass, propMat, siteMat, siteLamps, lobbyMats, waterMats, grassMat } from './materials.js?v=15';
+import { buildSite } from './site.js?v=15';
+import { buildWalk } from './walk.js?v=15';
+import { buildRoads } from './traffic.js?v=15';
 
 const $ = s => document.querySelector(s), A = 'a/';
 const WHATSAPP = '919156362517', ORANGE = '#f26b1f';
@@ -32,7 +32,7 @@ orbit.addEventListener('change', () => redraw());
 const mgr = new THREE.LoadingManager(); initMat(mgr, A, Math.min(phone ? 4 : 12, gl.capabilities.getMaxAnisotropy())); let loaded = false; mgr.onStart = () => loaded = false; mgr.onLoad = () => { loaded = true; let again = false; for (const [k, q] of Object.entries(shots)) if (q.early) { delete shots[k]; again = true; } if (again && st.k) { if (inside()) probeEnv(st.k); else setEnv(st.k); } envShots.day = envShots.night = null; if (grounds && st.mode !== 'load') setTimeout(groundsEnv, 60); redraw(3); }; mgr.onProgress = () => redraw();
 let got = 0, want = 1; const bar = () => { $('#loadb').style.width = Math.min(100, got / want * 100) + '%'; };
 async function bytes(url, count) {
-  const r = await fetch(A + url + '?v=14'); if (!r.ok) throw new Error(url + ' ' + r.status);
+  const r = await fetch(A + url + '?v=15'); if (!r.ok) throw new Error(url + ' ' + r.status);
   if (!count || !r.body) return r.arrayBuffer();
   const rd = r.body.getReader(), parts = []; let n = 0;
   for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; got += value.length; bar(); }
@@ -41,8 +41,8 @@ async function bytes(url, count) {
 const gltf = new GLTFLoader();
 // models travel as base64 text so that they also load for visitors on a public link
 const glb = async (url, count) => { const t = JSON.parse(new TextDecoder().decode(await bytes(url.replace('.glb', '.model.json'), count))).glb, s = atob(t), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return (await gltf.parseAsync(b.buffer, '')).scene; };
-const json = async url => (await fetch(A + url + '?v=14')).json();
-const image = (url, srgb, flip = false) => new Promise((ok, no) => new THREE.TextureLoader().load(A + url + '?v=14', t => { t.flipY = flip; if (srgb) t.colorSpace = THREE.SRGBColorSpace; ok(t); }, undefined, no));
+const json = async url => (await fetch(A + url + '?v=15')).json();
+const image = (url, srgb, flip = false) => new Promise((ok, no) => new THREE.TextureLoader().load(A + url + '?v=15', t => { t.flipY = flip; if (srgb) t.colorSpace = THREE.SRGBColorSpace; ok(t); }, undefined, no));
 // geometry travels gzipped inside a small JSON file
 async function pack(n, count) {
   const z = JSON.parse(new TextDecoder().decode(await bytes(n + '.pack.json', count))).gz, s = atob(z), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
@@ -181,6 +181,16 @@ function windowCards(day, night) {   // rooms seen through the tower windows: pi
 // ------------------------------------------------------------------ the flats
 const KIND = {}; const flatRoot = new THREE.Group(); scene.add(flatRoot); const flats = {};
 let propGeo;
+// the clay pot of the large plant, with the light of the soil it holds
+let potG; function clayPot(near, n, mat, at) {
+  if (!potG) {
+    const wall = [[.12, .001], [.134, .004], [.145, .03], [.199, .42], [.2, .43], [.221, .434], [.226, .445], [.227, .53], [.222, .543], [.208, .544], [.2, .53], [.196, .47]].map(q => new THREE.Vector2(...q)), g = new THREE.LatheGeometry(wall, 40), P = g.attributes.position, T = g.attributes.uv; for (let i = 0; i < P.count; i++) { const a = T.getX(i), y = P.getY(i); T.setXY(i, .29 + .17 * clamp(y / .55, 0, 1), .2 + .76 * Math.abs(1 - 2 * a)); }
+    const d = new THREE.CircleGeometry(.2, 30).rotateX(-Math.PI / 2).translate(0, .488, 0), D = d.attributes.position, E2 = d.attributes.uv; for (let i = 0; i < D.count; i++) E2.setXY(i, .135 + D.getX(i) * .6, .13 + D.getZ(i) * .6); const ring = new THREE.RingGeometry(.001, .36, 36, 5).rotateX(-Math.PI / 2), R = ring.attributes.position, rc = new Float32Array(R.count * 4); for (let i = 0; i < R.count; i++) { const q = clamp((Math.hypot(R.getX(i), R.getZ(i)) - .11) / .25, 0, 1); rc[i * 4 + 3] = .6 * (1 - q) * (1 - q); } ring.setAttribute('color', new THREE.BufferAttribute(rc, 4)); potG = { g, d, ring };
+  }
+  const y = near.attributes.position, av = [0, 0, 0, 0, 0, 0]; let c = 0; for (let i = 0; i < n; i += 3) if (y.getY(i) < .56) { c++; for (let a = 0; a < 3; a++) { av[a] += near.attributes.aDay.array[i * 3 + a]; av[a + 3] += near.attributes.aNight.array[i * 3 + a]; } } for (let a = 0; a < 6; a++) av[a] /= Math.max(1, c);
+  const out = [potG.g, potG.d].map((g0, j) => { const g = new THREE.BufferGeometry(); for (const a of ['position', 'normal', 'uv']) g.setAttribute(a, g0.attributes[a]); g.setIndex(g0.index); const P = g0.attributes.position, A = new Uint8Array(P.count * 3), B = new Uint8Array(P.count * 3); for (let i = 0; i < P.count; i++) { const k = j ? .92 : lerp(.80, 1.06, clamp(P.getY(i) / .5, 0, 1)); for (let a = 0; a < 3; a++) { A[i * 3 + a] = Math.min(255, av[a] * k); B[i * 3 + a] = Math.min(255, av[a + 3] * k); } } g.setAttribute('aDay', new THREE.BufferAttribute(A, 3, true)); g.setAttribute('aNight', new THREE.BufferAttribute(B, 3, true)); const m = new THREE.Mesh(g, mat); m.name = 'prop'; return m; });
+  const sh = new THREE.Mesh(potG.ring, clayPot.m ||= new THREE.MeshBasicMaterial({ color: 0x0a0806, vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })); sh.position.y = .004; sh.renderOrder = 1; out.push(sh); for (const m of out) { m.position.add(at.position); m.scale.copy(at.scale); m.rotation.y = at.rotation.y; } return out;
+}
 async function loadProps() { return propGeo ||= (async () => { const [J, b] = await Promise.all([json('props.json'), pack('props')]), o = {}; for (const [k, l] of Object.entries(J)) o[k] = l.map(p => ({ p, g: geom(b, p, false) })); return o; })(); }
 async function loadKind(n) {
   if (KIND[n]) return KIND[n];
@@ -192,7 +202,7 @@ async function loadKind(n) {
     const L = new Uint8Array(lb), half = info.np * 3;
     for (const [k, u, v, z, sc, r, tilt, first] of info.props) { let f = first; for (const { p, g } of props[k]) {
       const q = new THREE.BufferGeometry(); for (const a of ['position', 'normal', 'uv']) q.setAttribute(a, g.attributes[a]); q.setIndex(g.index); q.boundingSphere = g.boundingSphere; q.setAttribute('aDay', new THREE.BufferAttribute(L.slice(f * 3, (f + p.nv) * 3), 3, true)); q.setAttribute('aNight', new THREE.BufferAttribute(L.slice(half + f * 3, half + (f + p.nv) * 3), 3, true)); f += p.nv;
-      const m = new THREE.Mesh(q, propMat(p)); m.name = 'prop'; m.position.set(u, z, -v); m.rotation.set(tilt, r + Math.PI, 0, 'YXZ'); m.scale.setScalar(sc); (z > 2.6 ? top : body).add(m); } }
+      const m = new THREE.Mesh(q, propMat(p)); m.name = 'prop'; m.position.set(u, z, -v); m.rotation.set(tilt, r + Math.PI, 0, 'YXZ'); m.scale.setScalar(sc); (z > 2.6 ? top : body).add(m); if (k === 'potted_plant_01' && f === first + p.nv) body.add(...clayPot(q, p.nv, propMat(p), m)); } }
     info.grid = navGrid(info); return { info, body, top, set };
   })();
 }
@@ -534,7 +544,7 @@ let last = performance.now(), sharp = false, still = 0;   // when nothing moves,
 function draw() { if (timer) timer.begin(); sky.position.copy(cam.position); if (inside() && !anim) mirror.draw(); else E.mirOn.value = 0; S.sunV.value.copy(SUN).transformDirection(cam.matrixWorldInverse.copy(cam.matrixWorld).invert()); const cast = gl.shadowMap.needsUpdate && grounds; if (cast) grounds.casters.visible = true; gl.render(scene, cam); if (cast) grounds.casters.visible = false; if (timer) timer.end(); }
 function frame(now) {
   const raw = (now - last) / 1000, dt = Math.min(.05, raw); last = now; if (dirty > 0 || anim || walk) adapt(raw); if (anim) anim(now); else if (st.mode !== 'room' && !walking()) orbit.update(); clock += dt; if (walkM && !anim) { if (walkM.update(dt, clock)) redraw(1); }
-  if (grounds && alive()) { roads.update(); grounds.update(cam, clock, walking() || cam.position.y < 9); if (!phone || walking() || now - drawn > 32) redraw(1); }
+  if (grounds && alive()) { roads.update(cam, dt, walking() && walkM.W.place === 'site' ? walkM.W.pos : null, grounds); grounds.update(cam, clock, walking() || cam.position.y < 9); if (!phone || walking() || now - drawn > 32) redraw(1); }
   if (st.mode === 'room') stepWalk(dt); const m = U.mix.value; if (Math.abs(m - mixTo) > .001) { U.mix.value = calm ? mixTo : m + clamp(mixTo - m, -dt * 1.1, dt * 1.1); if (Math.abs(U.mix.value - mixTo) < .002) U.mix.value = mixTo; light(); redraw(); }
   const e = gl.toneMappingExposure; if (Math.abs(e - exposure.to) > .002) { gl.toneMappingExposure = lerp(e, exposure.to, calm ? 1 : Math.min(1, dt * 5)); redraw(); }
   if (envTo && E.k.value < 1) { E.k.value = Math.min(1, E.k.value + dt * 1.1); redraw(); }
@@ -544,11 +554,11 @@ function frame(now) {
 // ------------------------------------------------------------------ start
 const ready = () => flatsReady ||= makeFlats();
 async function start() {
-  want = 7.4e6; groundsP = buildSite({ scene, json, pack: n => pack(n, true), image, geom, phone, sun, gl, exterior, grassMat, farTrees: a => farTrees?.(a) }).then(g => { grounds = g; siteUp(); }); const roadsP = buildRoads({ scene, json, pack: n => pack(n, true), geom, phone }).then(r => roads = r); const cityP = realCity(); const [tj, t, cd, cn, i3, i2] = await Promise.all([json('tower.json'), glb('tower.glb', 1), image('card_day.webp', 1), image('card_night.webp', 1), json('3bhk.json'), json('2bhk.json')]);
+  want = 7.4e6; groundsP = buildSite({ scene, json, pack: n => pack(n, true), image, geom, phone, sun, gl, exterior, grassMat, farTrees: a => farTrees?.(a) }).then(g => { grounds = g; siteUp(); }); const roadsP = buildRoads({ scene, json, pack: n => pack(n, true), geom, phone, sun, sunDir: SUN }).then(r => roads = r); const cityP = realCity(); const [tj, t, cd, cn, i3, i2] = await Promise.all([json('tower.json'), glb('tower.glb', 1), image('card_day.webp', 1), image('card_night.webp', 1), json('3bhk.json'), json('2bhk.json')]);
   J = tj; J.area = { '3bhk': area(i3), '2bhk': area(i2) };   outsideScene(t); await Promise.all([cityP, groundsP, roadsP]); buildEnv(); windowCards(cd, cn); placeTower(0); light(); size(); cam.near = .5; showTower();
   gl.setAnimationLoop(frame); grounds.sort(cam, true); sunUpdate(); setTimeout(groundsEnv, 400); $('#load').style.opacity = 0; setTimeout(() => $('#load').hidden = true, 700);
   if (/^#walk/.test(FIRST)) showWalk(FIRST.split('-')[1] || 'gate'); const h = FIRST.match(/^#(?:floor-(\d+)|flat-(\d+)([1-4]))/); ready().then(() => { if (h && st.mode === 'tower') { if (h[1]) showFloor(clamp(+h[1], 1, J.N)); else { const f = clamp(Math.floor(+(h[2] + h[3]) / 100), 1, J.N); showFlat(f, 'ABCD'[h[3] - 1]); } } });
   ready().then(() => setTimeout(warm, 2300));
-  window.tour = { showWalk, walkFlat, groundsEnv, S, get walkM() { return walkM; }, get grounds() { return grounds; }, light, step(dt) { clock += dt; walkM?.update(dt, clock); grounds.update(cam, clock, true); }, route, insideSetup, look, probeEnv, exposure, V3: THREE.Vector3, goTo, perf, roomEnv, E, mirror, draw, capture, placeTower, sky, sun, outside, glowMats, get walk() { return walk; }, get anim() { return anim; }, st, showFloor, showFlat, showRoom, showTower, setNight, cam, orbit, gl, scene, me, redraw, U, frame, flats };
+  window.tour = { showWalk, walkFlat, groundsEnv, S, get walkM() { return walkM; }, get grounds() { return grounds; }, light, get roads() { return roads; }, step(dt) { clock += dt; walkM?.update(dt, clock); roads.update(cam, dt, walking() && walkM.W.place === 'site' ? walkM.W.pos : null, grounds); grounds.update(cam, clock, true); }, route, insideSetup, look, probeEnv, exposure, V3: THREE.Vector3, goTo, perf, roomEnv, E, mirror, draw, capture, placeTower, sky, sun, outside, glowMats, get walk() { return walk; }, get anim() { return anim; }, st, showFloor, showFlat, showRoom, showTower, setNight, cam, orbit, gl, scene, me, redraw, U, frame, flats };
 }
 start().catch(e => { console.error(e); $('#loadt').textContent = 'The 3D model could not load. Reload the page to try again.'; });

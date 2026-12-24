@@ -2,7 +2,7 @@ Tekdi Residences - 3D property demo by AUSM Studios
 The project, its name, prices and availability are fictional.
 
 Made by AUSM Studios for this demo
-  Tower, flats, sofas, beds, kitchens, wardrobes, cloth simulation, facades, marble, tiles, wall art, garden, pool, lobby, palms, streets, light baking and the viewer.
+  Tower, flats, sofas, beds, kitchens, wardrobes, cloth simulation, facades, marble, tiles, wall art, garden, pool, lobby, palms, streets, cars, auto-rickshaw, scooter, bus, trucks, light baking and the viewer. The vehicles are generic designs and do not copy any brand.
 
 Furniture, plants, trees, textures and skies
   Poly Haven, https://polyhaven.com - CC0 (public domain)
@@ -12,7 +12,7 @@ Furniture, plants, trees, textures and skies
 
 People
   Microsoft Rocketbox avatar library, https://github.com/microsoft/Microsoft-Rocketbox - MIT License, Copyright (c) 2020 Microsoft
-  Male_Adult_08, Female_Adult_05 and their walking, running and standing motions, reduced for the web. License text: LICENSE-Rocketbox.txt
+  Male_Adult_08, Female_Adult_05 and their walking, running and standing motions, reduced for the web. Also posed as riders, driver and passenger. License text: LICENSE-Rocketbox.txt
 
 Surroundings (Narhe and Navale Bridge area, Pune)
   Buildings and roads: (c) OpenStreetMap contributors, https://www.openstreetmap.org/copyright - Open Database License (ODbL). Most building heights are estimates.

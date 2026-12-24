@@ -1,10 +1,10 @@
 // Walking through the project with a person: W A S D, run, look around, lift, pool. Also a few residents on their evening round.
 import * as THREE from 'three';
-import { U, S, tex } from './materials.js?v=14';
+import { U, S, tex } from './materials.js?v=15';
 
 const TAU = Math.PI * 2, clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp, turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a)), V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const PLAN = `uniform sampler2D uPd,uPn; vec3 dc(vec3 t){return t*t*t*6.;}
-void planLight(vec3 p,out vec3 a,out vec3 n){ vec2 q=vec2(p.x+35.2,-p.z+37.2)/70.4,e=step(vec2(.004),q)*step(q,vec2(.996)); float k=e.x*e.y; a=mix(vec3(.8),dc(texture2D(uPd,q).rgb),k); n=dc(texture2D(uPn,q).rgb)*k; }`;
+void planLight(vec3 p,out vec3 a,out vec3 n){ vec2 q=vec2(p.x+35.2,-p.z+37.2)/70.4,e=step(vec2(.004),q)*step(q,vec2(.996)); float k=e.x*e.y; a=mix(vec3(.8),dc(texture2D(uPd,q).rgb),k); float d=mod(p.x,27.)-13.5; n=dc(texture2D(uPn,q).rgb)*k+vec3(1.,.77,.47)*exp(-(d*d/95.+(p.z-45.4)*(p.z-45.4)/58.))*step(abs(p.x),66.)*1.7; }`;
 const BONE = `attribute vec4 sj,sw; uniform sampler2D uBones; uniform vec4 uF1,uF2; uniform vec4 uAt;
 mat4 bone(float f,float j){ int x=int(j+.5)*3,y=int(f+.5); vec4 a=texelFetch(uBones,ivec2(x,y),0),b=texelFetch(uBones,ivec2(x+1,y),0),c=texelFetch(uBones,ivec2(x+2,y),0); return mat4(a.x,b.x,c.x,0.,a.y,b.y,c.y,0.,a.z,b.z,c.z,0.,a.w,b.w,c.w,1.); }
 mat4 pose(float f){ return bone(f,sj.x)*sw.x+bone(f,sj.y)*sw.y+bone(f,sj.z)*sw.z+bone(f,sj.w)*sw.w; }
@@ -55,7 +55,7 @@ export async function buildWalk(C, site) {
   const { scene, cam, canvas, view, phone, sun, flats, st, J, fy, inside } = C, KP = await loadPeople(C), hidden = V3(0, -50, 0); const men = { man: new Person(C, KP, 'man'), woman: new Person(C, KP, 'woman') }; for (const p of Object.values(men)) { p.g.visible = false; scene.add(p.g); }
   let who = 'man'; try { who = localStorage.getItem('who') === 'woman' ? 'woman' : 'man'; } catch { }
   const W = { on: false, place: 'site', pos: V3(0, .05, 31), yaw: Math.PI, cy: 0, cp: .16, dist: 3.4, want: 3.4, first: false, vel: 0, vy: 0, air: false, drag: null, still: 9, keys: new Set(), stick: null, prompt: null, push: 0, ripT: 0, rip: 0, dNow: 3.4, bob: 0 };
-  const SPOTS = { gate: { x: 0, z: 34.4, a: Math.PI, t: 'Main gate' }, lobby: { x: 0, z: 12.6, a: Math.PI, t: 'Lobby' }, garden: { x: 6.4, z: -14.7, a: -2.38, t: 'Garden' }, pool: { x: 22.3, z: 15.9, a: 2.78, t: 'Pool' }, play: { x: -21, z: 9.8, a: -2.3, t: 'Kids area' }, gazebo: { x: -11, z: -20.4, a: -Math.PI / 2, t: 'Gazebo' }, road: { x: 9.5, z: 37.2, a: -1.2, t: 'Road' } };
+  const SPOTS = { gate: { x: 0, z: 34.4, a: Math.PI, t: 'Main gate' }, lobby: { x: 0, z: 12.6, a: Math.PI, t: 'Lobby' }, garden: { x: 6.4, z: -14.7, a: -2.38, t: 'Garden' }, pool: { x: 22.3, z: 15.9, a: 2.78, t: 'Pool' }, play: { x: -21, z: 9.8, a: -2.3, t: 'Kids area' }, gazebo: { x: -11, z: -20.4, a: -Math.PI / 2, t: 'Gazebo' }, road: { x: 11.5, z: 37.75, a: -1.32, t: 'Road' } };
   const person = () => men[who];
   // ---- where one can stand
   const inFlat = () => W.place === 'flat', G = () => flats[st.k], bits = {};

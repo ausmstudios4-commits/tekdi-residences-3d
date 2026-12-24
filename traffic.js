@@ -1,9 +1,11 @@
 // Streets on the real lines of the map, street lamps, and the traffic that runs on them.
 import * as THREE from 'three';
-import { U, S, tex, siteMat, siteLamps, roadMat, vergeMat, kerbPaint } from './materials.js?v=14';
+import { U, S, tex, siteMat, siteLamps, roadMat, vergeMat, kerbPaint } from './materials.js?v=15';
+import { loadVehicles, Fleet, paint } from './vehicles.js?v=15';
 
+const clamp = THREE.MathUtils.clamp, sstep = (x, a, b) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 export async function buildRoads(C) {
-  const { json, pack, geom, scene, phone } = C, [J, b] = await Promise.all([json('roads.json'), pack('roads', true)]), A = new THREE.Group(); A.name = 'roads';
+  const { json, pack, geom, scene, phone } = C, [J, b, VJ] = await Promise.all([json('roads.json'), pack('roads', true), loadVehicles(C)]), A = new THREE.Group(); A.name = 'roads';
   const conc = new THREE.MeshStandardMaterial({ map: tex('conc_d', 1, 3), roughness: .92, color: '#ffffff' }), M = { street: roadMat('street'), highway: roadMat('highway'), highway2: roadMat('highway2'), kerb: kerbPaint(), foot: siteMat('pathst', false, false), kerbst: siteMat('kerbst', false, false), verge: vergeMat(), concrete: conc, concrete2: conc };
   for (const p of J.parts) { const m = new THREE.Mesh(geom(b, p, true), M[p.m]); m.matrixAutoUpdate = false; m.receiveShadow = /street|foot|kerb|verge/.test(p.m); if (p.m === 'verge') m.renderOrder = -2; m.name = p.m; A.add(m); }
   // lamps: pole, arm, head and the glowing underside
@@ -12,5 +14,43 @@ export async function buildRoads(C) {
   // soft halo round the lamps, seen from far away in the evening
   const hg = new THREE.PlaneGeometry(1, 1), at = new Float32Array(L.length * 4); L.forEach(([x, y, z, a, k], i) => { const s = k ? 1.35 : 1; at.set([x + Math.cos(a) * 1.95 * s, z + 7.55 * s, -y - Math.sin(a) * 1.95 * s, k ? 5 : 3.2], i * 4); }); hg.setAttribute('at', new THREE.InstancedBufferAttribute(at, 4));
   const halo = new THREE.InstancedMesh(hg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { m: U.mix }, vertexShader: 'attribute vec4 at; varying vec2 u; varying float d; void main(){ vec4 e=viewMatrix*vec4(at.xyz,1.); d=-e.z; u=position.xy; e.xy+=position.xy*at.w*(1.+d*.004); e.z+=.4; gl_Position=projectionMatrix*e; }', fragmentShader: 'uniform float m; varying vec2 u; varying float d; void main(){ float r=length(u)*2.; if(r>1.) discard; float a=pow(1.-r,3.)*.55+exp(-r*r*90.)*.9; gl_FragColor=vec4(vec3(1.,.72,.4)*a*m*.8,1.); }' }), L.length); for (let i = 0; i < L.length; i++) halo.setMatrixAt(i, m4.identity()); halo.frustumCulled = false; halo.renderOrder = 6; A.add(halo);
-  scene.add(A); return { J, group: A, halo, update(show) { halo.visible = U.mix.value > .02; } };
+  const T = traffic(C, J, VJ); A.add(T.fleet.g); scene.add(A);
+  return { J, group: A, halo, traffic: T, update(cam, dt, walker, grounds) { halo.visible = U.mix.value > .02; if (cam) T.update(cam, dt, walker, grounds); } };
+}
+
+// ---------------------------------------------------------------- traffic: keeps left, keeps its distance, stops for people on the road
+const WHITE = ['white', 'white', 'white', 'pearl', 'silver', 'silver', 'grey', 'dgrey', 'black', 'red', 'blue', 'brown'], COLS = { hatch: [...WHITE, 'orange', 'sky', 'wine'], suv: [...WHITE, 'wine', 'orange', 'green'], sedan: [...WHITE, 'beige', 'wine'], auto: ['yellow'], scoot: ['blue', 'grey', 'black', 'red', 'white', 'silver', 'wine'], scootw: ['red', 'white', 'sky', 'pearl', 'grey', 'yellow'], bus: ['red', 'teal', 'red', 'blue'], truck: ['white', 'cream', 'white', 'blue', 'yellow'], lorry: ['orange', 'blue', 'maroon', 'orange', 'green'] };
+const MIX = { street: [['hatch', 21], ['suv', 15], ['sedan', 10], ['auto', 18], ['scoot', 14], ['scootw', 10], ['truck', 7], ['bus', 4], ['lorry', 1]], road: [['hatch', 22], ['suv', 20], ['sedan', 16], ['truck', 9], ['lorry', 15], ['bus', 8], ['scoot', 5], ['scootw', 2], ['auto', 3]] }, PACE = { hatch: 1, suv: 1.04, sedan: 1.02, auto: .74, scoot: .86, scootw: .8, bus: .74, truck: .84, lorry: .68 };
+function traffic(C, J, VJ) {
+  let seed = 11; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, pick = l => l[Math.floor(rnd() * l.length)], phone = C.phone, fleet = new Fleet(C, VJ, phone ? 26 : 46, phone ? 60 : 150);
+  const R = {}; for (const [k, p] of Object.entries(J.paths)) { const n = p.P.length, X = new Float32Array(n), Y = new Float32Array(n), Z = new Float32Array(n), s = new Float32Array(n), a = new Float32Array(n); p.P.forEach((q, i) => { X[i] = q[0]; Y[i] = q[2]; Z[i] = -q[1]; if (i) s[i] = s[i - 1] + Math.hypot(X[i] - X[i - 1], Z[i] - Z[i - 1]); }); for (let i = 0; i < n; i++) { const u = Math.max(0, i - 1), v = Math.min(n - 1, i + 1); a[i] = Math.atan2(-(Z[v] - Z[u]), X[v] - X[u]); if (i) while (a[i] - a[i - 1] > Math.PI) a[i] -= 2 * Math.PI; if (i) while (a[i] - a[i - 1] < -Math.PI) a[i] += 2 * Math.PI; } R[k] = { X, Y, Z, s, a, n, len: s[n - 1], street: k === 'front', p }; }
+  const o = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, bend: 0 };
+  function at(r, s, l) { let i = Math.min(r.n - 2, Math.floor(s / r.len * (r.n - 1))); while (i < r.n - 2 && r.s[i + 1] < s) i++; while (i > 0 && r.s[i] > s) i--; const d = r.s[i + 1] - r.s[i], t = (s - r.s[i]) / d, a = r.a[i] + (r.a[i + 1] - r.a[i]) * t; o.x = r.X[i] + (r.X[i + 1] - r.X[i]) * t - Math.sin(a) * l; o.z = r.Z[i] + (r.Z[i + 1] - r.Z[i]) * t - Math.cos(a) * l; o.y = r.Y[i] + (r.Y[i + 1] - r.Y[i]) * t; o.yaw = a; o.pitch = Math.atan2(r.Y[i + 1] - r.Y[i], d); o.bend = (r.a[i + 1] - r.a[i]) / d; return o; }
+  // which lane goes where: keep left on the street, all the same way on the highway
+  const lanes = []; for (const [k, r] of Object.entries(R)) for (const [l0, d0] of r.p.lanes) { const dir = r.street ? Math.sign(l0) : d0, gap = r.street ? (phone ? 62 : 40) : phone ? 150 : 74, n = Math.max(2, Math.round(r.len / gap)), mix = MIX[r.street ? 'street' : 'road'], sum = mix.reduce((q, m) => q + m[1], 0), lane = { r, l: l0, dir, v: [] }; let lastBig = 9; for (let i = 0; i < n; i++) { let kind, tries = 0; do { let w = rnd() * sum; for (const [m, q] of mix) { kind = m; if ((w -= q) <= 0) break; } } while (/bus|lorry/.test(kind) && lastBig < 4 && tries++ < 9); lastBig = /bus|lorry/.test(kind) ? 0 : lastBig + 1; const d = VJ.kinds[kind], [va, vb] = r.p.v, col = paint(pick(COLS[kind])); for (let c = 0; c < 3; c++) col[c] *= .94 + rnd() * .12; const two = /scoot/.test(kind); lane.v.push({ kind, d, r, col, p: (i + .15 + rnd() * .6) / n * r.len, v: 0, v0: (va + (vb - va) * (.35 + rnd() * .65)) * PACE[kind], off: two ? .75 + rnd() * .5 : kind === 'auto' ? .35 + rnd() * .3 : (rnd() - .5) * .3, len: d.L, turn: 0, acc: 0, phase: rnd() * 6.28, R: VJ.kinds[kind].wh[0][1], lean: 0, seed: rnd() }); } for (const c of lane.v) c.v = c.v0 * .8; lanes.push(lane); }
+  const total = lanes.reduce((q, l) => q + l.v.length, 0);
+  // cars that belong to the building
+  let parked = null; const TINT = ['silver', 'white', 'dgrey', 'red', 'blue', 'pearl', 'black', 'wine']; function park(g) { parked = []; for (const [k, x, y, a, c] of g.J.cars) { if (k === 'cover') continue; const kind = k === 'scoot' ? 'scootp' : k; parked.push({ kind, o: { x, z: -y, y: Math.max(-.2, g.map.raw(x, -y) > -3 ? g.map.height(x, -y) : 0), yaw: a * Math.PI / 180, col: paint(k === 'scoot' ? ['blue', 'grey', 'red'][c % 3] : TINT[c % TINT.length]), on: false, steer: k === 'scoot' ? .5 : 0, roll: k === 'scoot' ? .14 : 0 } }); } for (const q of parked) if (!(q.o.y > -.5 && q.o.y < .6)) q.o.y = .05; }
+  const F = R.front; let zs = -23, i0 = 0; { let m = 1e9; for (let i = 0; i < F.n; i++) { const d = Math.abs(F.X[i] - 13.5) + (Math.abs(F.Z[i] - 42.85) > 3 ? 1e3 : 0); if (d < m) { m = d; i0 = i; } } } const zebra = F.s[i0] + zs, sg = 27;
+  const W = { on: false, s: 0, l: 0 }; let clock = 0;
+  function where(w) { W.on = false; if (!w) return; let m = 1e9, k = 0; for (let i = 0; i < F.n; i++) { const d = (F.X[i] - w.x) ** 2 + (F.Z[i] - w.z) ** 2; if (d < m) { m = d; k = i; } } if (m > 100) return; const a = F.a[k], dx = w.x - F.X[k], dz = w.z - F.Z[k]; W.s = F.s[k] + dx * Math.cos(a) - dz * Math.sin(a); W.l = -dx * Math.sin(a) - dz * Math.cos(a); W.on = Math.abs(W.l) < 4.45; W.zeb = W.on && Math.abs(W.s - zebra) < 2.2; }
+  function update(cam, dt, walker, grounds) {
+    clock += dt; if (grounds && !parked) park(grounds); where(walker); const night = U.mix.value, on = night > .3; fleet.begin(cam, phone ? 24 : 40, phone ? 80 : 135);
+    if (parked) for (const q of parked) fleet.put(q.kind, q.o);
+    for (const L of lanes) {
+      const { r, dir } = L, V = L.v, n = V.length, len = r.len;
+      for (let i = 0; i < n; i++) {
+        const c = V[i], q = V[(i + 1) % n]; let g = q.p - c.p; if (g <= 0) g += len; g -= (c.len + q.len) / 2; if (n < 2) g = 1e3; let vq = q.v;
+        if (r.street && W.on) { const ps = dir > 0 ? W.s : len - W.s, d = ps - c.p; if (W.zeb) { const st = (dir > 0 ? zebra : len - zebra) - 3.1 - c.p - c.len / 2; if (st > -1.2 && st < g) { g = Math.max(st, .05); vq = 0; } } else if (d > -.5 && Math.abs(W.l - L.l) < 1.25 + c.d.W / 2) { const e = d - c.len / 2 - 2.6; if (e < g) { g = Math.max(e, .05); vq = 0; } } }
+        const v0 = c.v0 * (1 - .45 * sstep(Math.abs(c.bendN || 0), .004, .03)), ss = 2.0 + Math.max(0, c.v * 1.15 + c.v * (c.v - vq) / 4.1), a = 1.5 * (1 - (c.v / v0) ** 4 - (ss / Math.max(g, .1)) ** 2); c.acc += (clamp(a, -7.5, 1.6) - c.acc) * (1 - Math.exp(-dt * 7)); c.v = Math.max(0, c.v + clamp(a, -7.5, 1.6) * dt); if (g < .5) c.v = 0; c.p += c.v * dt; if (c.p >= len) c.p -= len; c.turn += c.v * dt / c.R;
+      }
+      for (const c of V) {
+        const s = dir > 0 ? c.p : len - c.p, l = L.l + (r.street ? dir : 1) * c.off; at(r, clamp(s, .01, len - .01), l); c.bendN = o.bend; const D = Math.hypot(o.x - cam.position.x, o.z - cam.position.z); if (phone && D > 1100) continue; const edge = sstep(Math.min(c.p, len - c.p), .5, 7), two = c.kind[0] === 's' && c.kind[1] === 'c'; const lean = two ? clamp(o.bend * dir * c.v * c.v / 9.8, -.35, .35) : 0; c.lean += (lean - c.lean) * (1 - Math.exp(-dt * 3));
+        let lamp = 0; if (night > .02) { if (r.street) { let qs = ((s - F.s[i0]) + sg / 2) % sg; if (qs < 0) qs += sg; qs -= sg / 2; lamp = 2.0 * Math.exp(-(qs * qs / 92 + (l + 2.4) ** 2 / 44)) + .05; } else lamp = .45; }
+        P.x = o.x; P.y = o.y + .03 - (1 - edge) * 3.2 + (c.v > 1 ? Math.sin(clock * 9 + c.phase) * .0035 : 0); P.z = o.z; P.yaw = o.yaw + (dir < 0 ? Math.PI : 0) + (two ? Math.sin(clock * .9 + c.phase) * .012 : 0); P.pitch = o.pitch * dir + clamp(c.acc, -4, 2) * (two ? .003 : .0045); P.roll = -c.lean + (two ? Math.sin(clock * 1.3 + c.phase) * .012 : 0); P.col = c.col; P.turn = c.turn % 6.2832; P.steer = clamp(o.bend * dir * 2.6, -.4, .4); P.lamp = lamp; P.brake = c.acc < -.7 || c.v < .4 ? 1 : 0; P.on = on; P.blink = 0; fleet.put(c.kind, P);
+      }
+    }
+    fleet.end();
+  }
+  const P = {}; return { fleet, update, lanes, R, total, where, W, zebra, at };
 }
