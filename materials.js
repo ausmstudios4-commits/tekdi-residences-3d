@@ -1,7 +1,8 @@
 // Materials. Outside: live sun and sky. Inside: light baked in Blender (day and evening), reflections of the room itself.
 import * as THREE from 'three';
 
-export const U = { mix: { value: 0 }, clip: { value: 1e4 }, spec: { value: 1 }, capOn: { value: 0 }, gain: { value: 1 }, wb: { value: new THREE.Vector3(1, 1, 1) } };
+// mix: lamps and evening sky, da / di: colour and strength of daylight outside / inside, sk: strength of the direct sun, tr: light on far trees, sw: where the sun stands
+export const U = { da: { value: new THREE.Vector3(1, 1, 1) }, di: { value: new THREE.Vector3(1, 1, 1) }, sk: { value: 1 }, tr: { value: new THREE.Vector3(1.25, 1.25, 1.25) }, sw: { value: new THREE.Vector3(.374, .74, .555) }, mix: { value: 0 }, clip: { value: 1e4 }, spec: { value: 1 }, capOn: { value: 0 }, gain: { value: 1 }, wb: { value: new THREE.Vector3(1, 1, 1) } };
 // reflections: two room captures that are blended while walking from one room to the next
 export const E = { a: { value: null }, b: { value: null }, k: { value: 0 }, on: { value: 0 }, lo: { value: [new THREE.Vector3(), new THREE.Vector3()] }, hi: { value: [new THREE.Vector3(), new THREE.Vector3()] }, at: { value: [new THREE.Vector3(), new THREE.Vector3()] }, mir: { value: null }, mirOn: { value: 0 }, mirM: { value: new THREE.Matrix4() } };
 export const RANGE = 6;               // baked light = (texel^3) * RANGE
@@ -33,7 +34,7 @@ let loader, base, aniso = 8; const cache = {};
 export function init(manager, path, an) { loader = new THREE.TextureLoader(manager); base = path; aniso = an || 8; }
 export function tex(name, srgb, rep = 1) {
   const k = name + rep; if (cache[k]) return cache[k];
-  const t = loader.load(base + name + '.webp?v=16'); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.repeat.set(1 / rep, 1 / rep); return cache[k] = t;
+  const t = loader.load(base + name + '.webp?v=17'); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.repeat.set(1 / rep, 1 / rep); return cache[k] = t;
 }
 function make(name) {
   const [c, d, s = 1, r = .8, m = 0, n, ns = 1, x = {}] = D[name] || ['#d8d2c8'];
@@ -81,18 +82,18 @@ radiance+=rl*uSpec;
 #endif`;
 function hook(m, set, vertexLit, x, cap) {
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { uDay: { value: set.day }, uNight: { value: set.night }, uMix: U.mix, uClip: U.clip, uSpec: U.spec, uCap: U.capOn, uGain: U.gain, uWb: U.wb, uEa: E.a, uEb: E.b, uEk: E.k, uEon: E.on, uLo: E.lo, uHi: E.hi, uAt: E.at, uMir: E.mir, uMirOn: E.mirOn, uMirM: E.mirM });
+    Object.assign(s.uniforms, { uDay: { value: set.day }, uNight: { value: set.night }, uMix: U.mix, uDi: U.di, uClip: U.clip, uSpec: U.spec, uCap: U.capOn, uGain: U.gain, uWb: U.wb, uEa: E.a, uEb: E.b, uEk: E.k, uEon: E.on, uLo: E.lo, uHi: E.hi, uAt: E.at, uMir: E.mir, uMirOn: E.mirOn, uMirM: E.mirM });
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
 uniform mat4 uMirM; varying vec3 vWp; varying vec4 vMir;
 ${vertexLit ? 'attribute vec3 aDay,aNight; varying vec3 vDay,vNight;' : 'attribute vec2 lm; varying vec2 vLm;'}`)
       .replace('#include <project_vertex>', `#include <project_vertex>\nvec4 wq=modelMatrix*vec4(transformed,1.); vWp=wq.xyz; vMir=uMirM*wq; ${vertexLit ? `vDay=aDay*aDay*aDay*${RANGE}.; vNight=aNight*aNight*aNight*${RANGE}.;` : 'vLm=lm;'}`);
     const L = vertexLit ? 'vDay' : 'dec(texture2D(uDay,vLm).rgb)', N = vertexLit ? 'vNight' : 'dec(texture2D(uNight,vLm).rgb)';
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-uniform sampler2D uDay,uNight; uniform float uMix,uClip,uSpec,uCap,uGain; uniform vec3 uWb; ${vertexLit ? 'varying vec3 vDay,vNight;' : 'varying vec2 vLm;'}
+uniform sampler2D uDay,uNight; uniform float uMix,uClip,uSpec,uCap,uGain; uniform vec3 uWb,uDi; ${vertexLit ? 'varying vec3 vDay,vNight;' : 'varying vec2 vLm;'}
 vec3 dec(vec3 t){return t*t*t*${RANGE.toFixed(1)};}`).replace('#include <cube_uv_reflection_fragment>', '#include <cube_uv_reflection_fragment>' + ENV)
       .replace('#include <clipping_planes_fragment>', 'if(vWp.y>uClip) discard;')
       .replace('#include <lights_fragment_begin>', START + `
-vec3 Lb; if(uMix<=.001) Lb=${L}*uWb*uGain; else if(uMix>=.999) Lb=${N}*vec3(1.,.985,1.02)*uGain*.44; else Lb=mix(${L}*uWb*uGain,${N}*vec3(1.,.985,1.02)*uGain*.44,uMix); Lb/=1.+max(0.,dot(Lb,vec3(.33))-1.)*.32; irradiance+=Lb*PI;`)
+vec3 Lb; if(uMix<=.001) Lb=${L}*uWb*uDi*uGain; else if(uMix>=.999) Lb=${N}*vec3(1.,.985,1.02)*uGain*.44; else Lb=mix(${L}*uWb*uDi*uGain,${N}*vec3(1.,.985,1.02)*uGain*.44,uMix); Lb/=1.+max(0.,dot(Lb,vec3(.33))-1.)*.32; irradiance+=Lb*PI;`)
       .replace('#include <lights_fragment_maps>', REFL(x.mirror))
       .replace('#include <opaque_fragment>', `${x.sheen ? `outgoingLight+=diffuseColor.rgb*Lb*pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),2.5)*${x.sheen.toFixed(2)};` : ''}
 if(uCap>.5&&!gl_FrontFacing) outgoingLight=${cap};\n#include <opaque_fragment>${x.clear ? `\ngl_FragColor.a=${x.clear.toFixed(2)};` : ''}`);
@@ -118,7 +119,7 @@ export const S = { sd: N0(), sn: N0(), pd: N0(), pn: N0(), lw: N0(), hg: N0(), t
 const PLAN = `
 #ifndef PLAN_
 #define PLAN_
-uniform sampler2D uPd,uPn; uniform float uKd,uKn,uT; vec3 dc(vec3 t){return t*t*t*6.;} vec2 planUv(vec3 p){ return vec2(p.x+35.2,-p.z+37.2)/70.4; }
+uniform sampler2D uPd,uPn; uniform float uKd,uKn,uT; uniform vec3 uDa; vec3 dc(vec3 t){return t*t*t*6.;} vec2 planUv(vec3 p){ return vec2(p.x+35.2,-p.z+37.2)/70.4; }
 float lampS(vec3 p){ float d=mod(p.x,27.)-13.5; return exp(-(d*d/95.+(p.z-45.4)*(p.z-45.4)/58.))*step(abs(p.x),66.); }
 void planLight(vec3 p,out vec3 a,out vec3 n){ vec2 q=planUv(p),e=step(vec2(.004),q)*step(q,vec2(.996)); float k=e.x*e.y; a=mix(vec3(.8),dc(texture2D(uPd,q).rgb),k); n=dc(texture2D(uPn,q).rgb)*k+vec3(1.,.77,.47)*lampS(p)*1.7; }
 #endif`;
@@ -126,8 +127,8 @@ const WATER = `
 uniform sampler2D uWat; uniform vec4 uRip[8];
 vec2 waterN(vec2 p){ vec2 a=texture2D(uWat,p*.11+uT*vec2(.012,.019)).xy-.5,b=texture2D(uWat,p*.23-uT*vec2(.021,.009)+.37).xy-.5,c=texture2D(uWat,p*.61+uT*vec2(-.03,.034)).xy-.5; vec2 n=(a+b*.7+c*.35)*.30; for(int i=0;i<8;i++){ vec4 r=uRip[i]; if(r.w>0.){ vec2 d=p-r.xy; float l=length(d)+1e-4,g=uT-r.z,f=l-g*.85; n+=d/l*sin(f*15.)*exp(-f*f*10.)*exp(-g*.8)*r.w*.5; } } return n; }`;
 const SOFT = `
-float occ=clamp(dot(aD,vec3(.3333))/.8,0.,1.15); iblIrradiance=mix(aD*uKd*PI,iblIrradiance*occ,uMix); irradiance+=aN*uKn*uMix*PI; radiance*=mix(1.,min(occ,1.),.88);`;
-const base0 = () => ({ uSd: S.sd, uSn: S.sn, uPd: S.pd, uPn: S.pn, uMix: U.mix, uT: S.t, uKd: S.kd, uKn: S.kn });
+float occ=clamp(dot(aD,vec3(.3333))/.8,0.,1.15); iblIrradiance=mix(aD*uKd*uDa*PI,iblIrradiance*occ,uMix); irradiance+=aN*uKn*uMix*PI; radiance*=mix(1.,min(occ,1.),.88);`;
+const base0 = () => ({ uSd: S.sd, uSn: S.sn, uPd: S.pd, uPn: S.pn, uMix: U.mix, uT: S.t, uKd: S.kd, uKn: S.kn, uDa: U.da });
 const sc = {};
 export const lobbyMats = [];
 export function siteMat(name, lm, lobby) {
@@ -168,8 +169,8 @@ const lc = {}, TINT = { v_shrb: [.72, 1.0, .5], v_herb: [.8, 1.05, .55], leaf0: 
 export function leafMat(t, kind) {
   if (lc[t]) return lc[t]; const m = new THREE.MeshStandardMaterial({ map: tex(t, 1), roughness: kind === 'plant' ? .62 : .7, side: THREE.DoubleSide, alphaTest: .4, envMapIntensity: 1 }); m.map.wrapS = m.map.wrapT = THREE.ClampToEdgeWrapping; if (kind === 'plant') m.map.wrapS = m.map.wrapT = THREE.RepeatWrapping; const c = TINT[t]; if (c) m.color.setRGB(...c); m.alphaToCoverage = S.a2c;
   const shade = { plant: 'mix(.42,1.,smoothstep(0.,.42,position.y))', tree: 'mix(.5,1.,smoothstep(.12,.42,length((position-vec3(0.,.58,0.))*vec3(1.,1.15,1.))))', palm: 'mix(.62,1.,smoothstep(.1,1.4,length(position.xz)))' }[kind], sway = { plant: 'position.y*.05', tree: 'smoothstep(.2,.9,position.y)*.011', palm: 'length(position.xz)*.022' }[kind];
-  m.onBeforeCompile = s => { Object.assign(s.uniforms, base0(), { uSunV: S.sunV });
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSp,vOr; varying float vSh; uniform float uT;').replace('#include <begin_vertex>', `#include <begin_vertex>\nvec3 o_=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz; vOr=o_; vSh=${shade}; float ph=uT*1.6+o_.x*.7+o_.z*.9; transformed+=vec3(sin(ph+position.y*3.),.25*sin(ph*1.7+position.x*4.),cos(ph*.83+position.x*3.))*${sway};`).replace('#include <project_vertex>', '#include <project_vertex>\nvSp=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;').replace('#include <shadowmap_vertex>', `#include <shadowmap_vertex>\n#if defined(USE_SHADOWMAP)&&NUM_DIR_LIGHT_SHADOWS>0\nvDirectionalShadowCoord[0]=directionalShadowMatrix[0]*vec4(vSp+vec3(.374,.740,.555)*${kind === 'plant' ? '.16' : '.62'},1.);\n#endif`);
+  m.onBeforeCompile = s => { Object.assign(s.uniforms, base0(), { uSunV: S.sunV, uSw: U.sw });
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSp,vOr; varying float vSh; uniform float uT; uniform vec3 uSw;').replace('#include <begin_vertex>', `#include <begin_vertex>\nvec3 o_=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz; vOr=o_; vSh=${shade}; float ph=uT*1.6+o_.x*.7+o_.z*.9; transformed+=vec3(sin(ph+position.y*3.),.25*sin(ph*1.7+position.x*4.),cos(ph*.83+position.x*3.))*${sway};`).replace('#include <project_vertex>', '#include <project_vertex>\nvSp=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;').replace('#include <shadowmap_vertex>', `#include <shadowmap_vertex>\n#if defined(USE_SHADOWMAP)&&NUM_DIR_LIGHT_SHADOWS>0\nvDirectionalShadowCoord[0]=directionalShadowMatrix[0]*vec4(vSp+uSw*${kind === 'plant' ? '.16' : '.62'},1.);\n#endif`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSp,vOr; varying float vSh; uniform float uMix; uniform vec3 uSunV;' + PLAN)
       .replace('#include <map_fragment>', '#include <map_fragment>\n{ vec2 tz=vec2(textureSize(map,0)); vec2 dx=dFdx(vMapUv*tz),dy=dFdy(vMapUv*tz); float ml=max(0.,.5*log2(max(dot(dx,dx),dot(dy,dy)))); diffuseColor.a*=1.+ml*.22; }')
       .replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>\nnormal=normalize(vNormal); normal=normalize(mix(normal,uSunV,${kind === 'plant' ? '.28' : '.22'})); nonPerturbedNormal=normal;`)
@@ -192,10 +193,10 @@ vec3 transformed=b_+vec3(w_.x,textureLod(uHg,q_,0.).r*.6-.008,w_.y); vGc=texture
 export const waterMats = [];
 export function waterMat(kind) {
   const m = new THREE.MeshStandardMaterial({ color: '#000000', roughness: .06, metalness: 0, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
-  m.onBeforeCompile = s => { Object.assign(s.uniforms, { uT: S.t, uMix: U.mix, uWat: { value: tex('wat_n') }, uRip: S.rip });
+  m.onBeforeCompile = s => { Object.assign(s.uniforms, { uT: S.t, uMix: U.mix, uDa: U.da, uWat: { value: tex('wat_n') }, uRip: S.rip });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSp;').replace('#include <project_vertex>', '#include <project_vertex>\nvSp=(modelMatrix*vec4(transformed,1.)).xyz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSp; uniform float uT,uMix;' + WATER).replace('#include <normal_fragment_maps>', `vec2 wn=waterN(vSp.xz)*${kind === 'f' ? '1.6' : '1.'}; normal=normalize((viewMatrix*vec4(-wn.x*.42,1.,-wn.y*.42,0.)).xyz);`)
-      .replace('#include <opaque_fragment>', 'float fr=.02+.98*pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),5.); vec3 sp=reflectedLight.indirectSpecular*mix(1.1,.6,uMix)+min(reflectedLight.directSpecular*.3,vec3(2.2)); gl_FragColor=vec4(sp+vec3(.012,.05,.06)*(1.-uMix*.8),clamp(fr*.92+.05,0.,1.));'); };
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSp; uniform float uT,uMix; uniform vec3 uDa;' + WATER).replace('#include <normal_fragment_maps>', `vec2 wn=waterN(vSp.xz)*${kind === 'f' ? '1.6' : '1.'}; normal=normalize((viewMatrix*vec4(-wn.x*.42,1.,-wn.y*.42,0.)).xyz);`)
+      .replace('#include <opaque_fragment>', 'float fr=.02+.98*pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),5.); vec3 sp=reflectedLight.indirectSpecular*mix(1.1,.6,uMix)+min(reflectedLight.directSpecular*.3,vec3(2.2)); gl_FragColor=vec4(sp+vec3(.012,.05,.06)*(1.-uMix*.8)*mix(min(uDa.g+.12,1.),1.,uMix),clamp(fr*.92+.05,0.,1.));'); };
   m.customProgramCacheKey = () => 'water' + kind; waterMats.push(m); return m;
 }
 // streets: asphalt with painted lines, lamp light in the evening

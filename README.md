@@ -6,10 +6,12 @@ Interactive 3D apartment tower demo by [AUSM Studios](https://ausmstudios.in/).
 
 - Rotate a 14-floor tower and pick any floor
 - Open furnished 2 BHK and 3 BHK homes, with plans and room sizes
-- Step inside and walk through the rooms, by day or evening
+- Step inside and walk through the rooms
+- Slide the light from morning to night, like the brightness bar of a phone: sun, shadows, sky and lamps follow
 - Walk around as a person: W A S D to walk, Shift to run, drag to look. Garden, pool, play area, lobby, street with moving traffic, and up the lift into any flat
 - Look out at the real Narhe and Navale Bridge area of Pune, built from OpenStreetMap
 - Send a WhatsApp enquiry with the flat number filled in
+- One Back button that always says where it leads, and a short guide on the first visit
 
 The project, prices and availability are fictional samples.
 

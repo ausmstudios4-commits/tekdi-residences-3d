@@ -1,7 +1,7 @@
 // Streets on the real lines of the map, street lamps, and the traffic that runs on them.
 import * as THREE from 'three';
-import { U, S, tex, siteMat, siteLamps, roadMat, vergeMat, kerbPaint } from './materials.js?v=16';
-import { loadVehicles, Fleet, paint } from './vehicles.js?v=16';
+import { U, S, tex, siteMat, siteLamps, roadMat, vergeMat, kerbPaint } from './materials.js?v=17';
+import { loadVehicles, Fleet, paint } from './vehicles.js?v=17';
 
 const clamp = THREE.MathUtils.clamp, sstep = (x, a, b) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 export async function buildRoads(C) {

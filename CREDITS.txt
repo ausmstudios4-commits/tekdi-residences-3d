@@ -19,5 +19,8 @@ Surroundings (Narhe and Navale Bridge area, Pune)
   Terrain heights: Terrain Tiles on AWS (Mapzen/Tilezen). Includes SRTM data courtesy of the U.S. Geological Survey.
   Satellite colour of the wider land: Sentinel-2 cloudless - https://s2maps.eu by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016 & 2017), CC BY 4.0. Colours adjusted.
 
+Fonts
+  Tenor Sans by Denis Masharov, Hanken Grotesk by the Hanken Grotesk Project Authors - SIL Open Font License 1.1. License text: LICENSE-fonts.txt
+
 Software
   three.js (MIT)   https://threejs.org

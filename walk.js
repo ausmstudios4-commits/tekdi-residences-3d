@@ -1,6 +1,6 @@
 // Walking through the project with a person: W A S D, run, look around, lift, pool. Also a few residents on their evening round.
 import * as THREE from 'three';
-import { U, S, tex } from './materials.js?v=16';
+import { U, S, tex } from './materials.js?v=17';
 
 const TAU = Math.PI * 2, clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp, turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a)), V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const PLAN = `uniform sampler2D uPd,uPn; vec3 dc(vec3 t){return t*t*t*6.;}
@@ -35,9 +35,9 @@ export class Person {
       m.customProgramCacheKey = () => 'person' + (op ? 1 : 0); const q = new THREE.Mesh(p.g, m); q.frustumCulled = false; q.receiveShadow = true; this.mats.push(m); this.g.add(q);
     }
     // shadow on the ground: the body pressed flat along the sun, only where the sun really reaches
-    this.shU = Object.assign({ uSun: { value: C.sunDir }, uY: { value: 0 }, uMap: { value: null }, uSM: { value: C.sun.shadow.matrix }, uMix: U.mix, uK: { value: 1 } }, { uBones: this.u.uBones, uF1: this.u.uF1, uF2: this.u.uF2, uAt: this.u.uAt }); const sm = new THREE.ShaderMaterial({ uniforms: this.shU, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp,
-      vertexShader: BONE + 'uniform vec3 uSun; uniform float uY; uniform mat4 uSM; varying vec4 vS; varying float vD; void main(){ vec4 p=modelMatrix*vec4((skinM()*vec4(position,1.)).xyz,1.); float h=max(0.,p.y-uY); vD=h; p.xyz-=uSun*(h/uSun.y); p.y=uY+.014; vS=uSM*vec4(p.xyz+vec3(0.,.03,0.),1.); gl_Position=projectionMatrix*viewMatrix*p; }',
-      fragmentShader: '#include <packing>\nuniform sampler2D uMap; uniform float uMix,uK; varying vec4 vS; varying float vD; void main(){ vec3 q=vS.xyz/vS.w; float lit=0.; for(int i=-1;i<=1;i++) for(int j=-1;j<=1;j++) lit+=step(q.z-.0006,unpackRGBAToDepth(texture2D(uMap,q.xy+vec2(i,j)*.0004))); gl_FragColor=vec4(.02,.03,.05,.62*lit/9.*(1.-uMix)*uK*(1.-vD*.12)); }' });
+    this.shU = Object.assign({ uSun: { value: C.sunDir }, uY: { value: 0 }, uMap: { value: null }, uSM: { value: C.sun.shadow.matrix }, uMix: U.sk, uK: { value: 1 } }, { uBones: this.u.uBones, uF1: this.u.uF1, uF2: this.u.uF2, uAt: this.u.uAt }); const sm = new THREE.ShaderMaterial({ uniforms: this.shU, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp,
+      vertexShader: BONE + 'uniform vec3 uSun; uniform float uY; uniform mat4 uSM; varying vec4 vS; varying float vD; void main(){ vec4 p=modelMatrix*vec4((skinM()*vec4(position,1.)).xyz,1.); float h=max(0.,p.y-uY); vD=h; p.xyz-=uSun*(h/max(uSun.y,.09)); p.y=uY+.014; vS=uSM*vec4(p.xyz+vec3(0.,.03,0.),1.); gl_Position=projectionMatrix*viewMatrix*p; }',
+      fragmentShader: '#include <packing>\nuniform sampler2D uMap; uniform float uMix,uK; varying vec4 vS; varying float vD; void main(){ vec3 q=vS.xyz/vS.w; float lit=0.; for(int i=-1;i<=1;i++) for(int j=-1;j<=1;j++) lit+=step(q.z-.0006,unpackRGBAToDepth(texture2D(uMap,q.xy+vec2(i,j)*.0004))); gl_FragColor=vec4(.02,.03,.05,.62*lit/9.*uMix*uK*(1.-vD*.12)); }' });
     this.sh = this.K.parts.filter(p => p.m !== 'opacity').map(p => { const q = new THREE.Mesh(p.g, sm); q.frustumCulled = false; q.renderOrder = 1; this.g.add(q); return q; }); this.C = C;
     // soft dark patch below the feet
     this.blob = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.15).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6, uniforms: { k: { value: .5 } }, vertexShader: 'varying vec2 u; void main(){u=uv-.5; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 u; uniform float k; void main(){ float d=length(u*vec2(1.,1.15))*2.; float a=1.-smoothstep(0.,1.,d); gl_FragColor=vec4(0.,0.,0.,a*a*k); }' })); this.blob.position.y = .012; this.blob.renderOrder = 1; this.g.add(this.blob);
@@ -48,7 +48,7 @@ export class Person {
     this.speed = speed; const [idle, walk, run] = this.K.clips; this.idleT = (this.idleT || Math.random() * 80) + dt * 30; const wv = walk.speed, rv = run.speed, m = clamp((speed - 1.7) / 1.1, 0, 1); const cyc = lerp(walk.n / 30 * wv, run.n / 30 * rv, m); this.phase += dt * speed / cyc * fwd; const go = clamp(speed / .55, 0, 1); this.mv = this.mv ?? 0; this.mv += (go - this.mv) * (1 - Math.exp(-dt * 11));
     if (this.mv < .02) { this.set(0, this.u.uF1.value, this.idleT, 1); this.u.uF2.value.w = 0; } else if (this.mv < .98) { this.set(0, this.u.uF1.value, this.idleT, 1); this.set(m > .5 ? 2 : 1, this.u.uF2.value, this.phase * (m > .5 ? run.n : walk.n), this.mv); } else { this.set(1, this.u.uF1.value, this.phase * walk.n, 1); this.set(2, this.u.uF2.value, this.phase * run.n, m); }
   }
-  place(p, yaw, y) { this.g.position.copy(p); this.g.rotation.y = yaw; this.u.uAt.value.set(p.x, y ?? p.y, p.z, 0); this.shU.uY.value = y ?? p.y; const map = this.C.sun.shadow.map?.texture; this.shU.uMap.value = map || null; const on = !!map && this.u.uSunK.value > 0 && U.mix.value < .95; for (const q of this.sh) q.visible = on; }
+  place(p, yaw, y) { this.g.position.copy(p); this.g.rotation.y = yaw; this.u.uAt.value.set(p.x, y ?? p.y, p.z, 0); this.shU.uY.value = y ?? p.y; const map = this.C.sun.shadow.map?.texture; this.shU.uMap.value = map || null; const on = !!map && this.u.uSunK.value > 0 && U.sk.value > .03; for (const q of this.sh) q.visible = on; }
 }
 
 export async function buildWalk(C, site) {
